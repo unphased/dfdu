@@ -1,6 +1,7 @@
 //! Image work stays off the UI thread. Only the loop writes the completed stream.
 
 use std::io::{self, IsTerminal, Write};
+use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use crossbeam_channel::{Receiver, Sender, bounded, never};
 use ratatui::layout::Rect;
@@ -11,6 +12,7 @@ use crate::app::views::{self, View};
 
 /// One id for this browser's image and all its placements.
 const IMAGE_ID: u32 = 0x6466_6475;
+pub(crate) const THREAD_NAME: &str = "dfdu-image-preview";
 
 pub(crate) fn enabled() -> bool {
     io::stdout().is_terminal()
@@ -127,10 +129,13 @@ impl<W: Write> Preview<W> {
         let (work, jobs) = bounded::<Job>(1);
         let (done, results) = bounded(1);
         std::thread::Builder::new()
-            .name("dfdu-image-preview".into())
+            .name(THREAD_NAME.into())
             .spawn(move || {
                 while let Ok(job) = jobs.recv() {
-                    let upload = decode(&job.request);
+                    // The decoder has no terminal or preview-state access.
+                    let upload = catch_unwind(AssertUnwindSafe(|| decode(&job.request)))
+                        .ok()
+                        .flatten();
                     if done.send(Decoded { job, upload }).is_err() {
                         break;
                     }

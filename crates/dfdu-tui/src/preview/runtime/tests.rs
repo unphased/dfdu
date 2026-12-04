@@ -356,7 +356,11 @@ fn disabled_preview_does_not_start_work_or_write_graphics() {
 fn panicking_decoder_returns_no_preview_and_next_selection_still_works() {
     let out = Output::default();
     let mut preview = Preview::with_decoder(out.clone(), |request| {
-        assert_ne!(request.path, std::path::Path::new("bad.pdf"), "PDF decode panic");
+        assert_ne!(
+            request.path,
+            std::path::Path::new("bad.pdf"),
+            "PDF decode panic"
+        );
         Some(upload(b"good"))
     })
     .unwrap();
@@ -372,6 +376,43 @@ fn panicking_decoder_returns_no_preview_and_next_selection_still_works() {
     preview.complete(preview.results().recv_timeout(WAIT).unwrap());
     preview.after_draw(Some(good)).unwrap();
     assert!(out.take().starts_with(b"good"));
+}
+
+#[test]
+fn preview_panic_leaves_terminal_hook_alone() {
+    // Hooks are process-global. Run this check outside the parallel test runner.
+    const CHILD: &str = "DFDU_TEST_PREVIEW_PANIC_HOOK";
+    if std::env::var_os(CHILD).is_none() {
+        let output = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "preview::runtime::tests::preview_panic_leaves_terminal_hook_alone",
+            ])
+            .env(CHILD, "1")
+            .output()
+            .unwrap();
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        assert!(
+            output.status.success() && stdout.contains("1 passed"),
+            "{stdout}"
+        );
+        return;
+    }
+    use std::sync::atomic::{AtomicBool, Ordering};
+    static RESTORED: AtomicBool = AtomicBool::new(false);
+    std::panic::set_hook(Box::new(|_| RESTORED.store(true, Ordering::Relaxed)));
+    crate::restore_on_panic(false);
+    let mut preview = Preview::with_decoder(Vec::new(), |_| panic!("decode failed")).unwrap();
+    preview.after_draw(Some(image("bad.pdf"))).unwrap();
+    assert!(
+        preview
+            .results()
+            .recv_timeout(WAIT)
+            .unwrap()
+            .upload
+            .is_none()
+    );
+    assert!(!RESTORED.load(Ordering::Relaxed));
 }
 
 #[test]

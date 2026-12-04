@@ -36,6 +36,8 @@ allow = [
 
 [licenses.private]
 ignore = true
+# First-party, unpublished shared renderer. Registry dependencies are still checked.
+ignore-sources = ["https://github.com/unphased/vim-config"]
 
 # rustls-platform-verifier uses it on wasm32 only, which dfdu does not build for.
 [[licenses.exceptions]]
@@ -55,3 +57,4 @@ allow-wildcard-paths = true
 [sources]
 unknown-registry = "deny"
 unknown-git = "deny"
+allow-git = ["https://github.com/unphased/vim-config"]

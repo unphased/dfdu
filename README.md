@@ -49,10 +49,9 @@ sequenceDiagram
   (xxh3-128 of the first and last 50 KiB plus the length).
 - **Recent caches only:** cached scans load for 1 hour by default; set `DFDU_CACHE_MAX_AGE` to a duration such as `20m`, `1h` or `2d`.
 - **Multiple roots:** `dfdu PATH PATH...` scans and browses several roots in one tree.
-- **Image preview:** JPEG, PNG and ARW files get a kitty-graphics thumbnail beside the selected
-  row (kitty, Ghostty and herdr auto-detected; `DFDU_IMAGE_PREVIEW=1` forces it on, `=0` off). The
-  decoder is `~/.vim/jpg-preview`, a path dependency, so the fork builds only with that
-  checkout present.
+- **Image preview:** JPEG, PNG, ARW and the first page of PDFs get a Kitty graphics preview beside
+  the selected row (`DFDU_IMAGE_PREVIEW=1` forces it on, `=0` off). Cargo builds the same pinned
+  Rust renderer used by lf. No local vim checkout, Poppler or preview executable is required.
 - **Builds:** dev and test builds use `line-tables-only` debug info; opt in to full debug info
   with `CARGO_PROFILE_DEV_DEBUG=true`. `make test` runs the suite, `make install` builds and
   copies to `~/.local/bin/dfdu`, and `make clean-debug` drops `target/debug`.
@@ -61,9 +60,10 @@ sequenceDiagram
 only) · `C` focus the candidate list on the slave, Enter jumps, Esc returns.
 `/` filters fuzzily; `n` / `N` jump between visible case-insensitive substring hits, wrapping; `A` sorts by name.
 
-**Install** on each machine: `make install` (needs `~/.vim/jpg-preview` beside it). Put
-`~/.local/bin` before any upstream `dfdu` on your PATH. The remote side is always called as
-`~/.local/bin/dfdu` (`--peer-remote-bin` overrides it).
+**Install** on each machine: `make install` from this fork's checkout. Put `~/.local/bin`
+before any upstream `dfdu` on your PATH. The remote side is always called as
+`~/.local/bin/dfdu` (`--peer-remote-bin` overrides it). This fork uses a Git-only preview
+crate and is not packaged for crates.io.
 
 **Try it**
 

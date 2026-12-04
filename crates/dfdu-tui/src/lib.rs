@@ -299,13 +299,15 @@ pub fn run(opts: RunOptions) -> io::Result<()> {
 const NO_REOPEN: &str = "another folder cannot be scanned from here: quit and run dfdu with it";
 
 /// Restores the terminal on a panic of the UI thread. `ratatui::try_init` installed a hook that
-/// restores it on any panic; panic hooks also run for panics that are caught, and worker and
-/// applier panics are caught and recorded by the engine, so for those threads the terminal
-/// must be left alone.
+/// restores it on any panic, even one that is caught. Engine workers and the preview decoder
+/// catch their panics, so leave the terminal alone for those threads.
 fn restore_on_panic(mouse: bool) {
     let restore = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
-        if !dfdu_engine::panic_is_caught_by_engine(std::thread::current().name()) {
+        let thread = std::thread::current();
+        if thread.name() != Some(preview::runtime::THREAD_NAME)
+            && !dfdu_engine::panic_is_caught_by_engine(thread.name())
+        {
             preview::runtime::delete_terminal_image();
             // ratatui's hook leaves raw mode and the alternate screen but does not show the
             // cursor or end mouse capture; the terminal's Drop would show the cursor, but only
