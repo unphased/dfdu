@@ -238,7 +238,7 @@ mod tests {
 
     #[test]
     fn detects_supported_extensions() {
-        for name in ["a.JPG", "a.jpeg", "a.PnG", "a.ARW"] {
+        for name in ["a.JPG", "a.jpeg", "a.PnG", "a.ARW", "a.PDF"] {
             assert!(is_image(Path::new(name)), "{name}");
         }
         assert!(!is_image(Path::new("a.gif")));

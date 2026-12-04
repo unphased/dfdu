@@ -353,6 +353,55 @@ fn disabled_preview_does_not_start_work_or_write_graphics() {
 }
 
 #[test]
+fn panicking_decoder_returns_no_preview_and_next_selection_still_works() {
+    let out = Output::default();
+    let mut preview = Preview::with_decoder(out.clone(), |request| {
+        assert_ne!(request.path, std::path::Path::new("bad.pdf"), "PDF decode panic");
+        Some(upload(b"good"))
+    })
+    .unwrap();
+    let bad = image("bad.pdf");
+    preview.after_draw(Some(bad.clone())).unwrap();
+    let failure = preview.results().recv_timeout(WAIT).unwrap();
+    assert!(failure.upload.is_none());
+    preview.complete(failure);
+    preview.after_draw(Some(bad)).unwrap();
+    assert!(out.take().is_empty());
+    let good = image("good.png");
+    preview.after_draw(Some(good.clone())).unwrap();
+    preview.complete(preview.results().recv_timeout(WAIT).unwrap());
+    preview.after_draw(Some(good)).unwrap();
+    assert!(out.take().starts_with(b"good"));
+}
+
+#[test]
+fn real_pdf_worker_uploads_page_one_and_only_places_it_on_resize() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("document.pdf");
+    std::fs::write(
+        &path,
+        b"%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n\
+          2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n\
+          3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] >>\nendobj\n\
+          trailer\n<< /Root 1 0 R /Size 4 >>\n%%EOF\n",
+    )
+    .unwrap();
+    let out = Output::default();
+    let mut preview = Preview::new(out.clone(), true).unwrap();
+    let mut request = Request::new(path, Rect::new(40, 2, 40, 20));
+    preview.after_draw(Some(request.clone())).unwrap();
+    preview.complete(preview.results().recv_timeout(WAIT).unwrap());
+    preview.after_draw(Some(request.clone())).unwrap();
+    assert!(out.take().starts_with(b"\x1b_Ga=t,f=100,s=1600,v=800,"));
+    std::fs::remove_file(&request.path).unwrap();
+    request.area.width = 20;
+    preview.after_draw(Some(request.clone())).unwrap();
+    let expected = fit(request.area, request.row, (1600, 800), request.cell_pixels).unwrap();
+    assert_eq!(out.take(), placement(expected));
+    assert!(!preview.busy, "resize must not reopen the removed PDF");
+}
+
+#[test]
 fn failed_decode_is_not_retried_on_each_frame() {
     let mut preview = Preview::with_decoder(Vec::new(), |_| None).unwrap();
     preview.after_draw(Some(image("missing.jpg"))).unwrap();
