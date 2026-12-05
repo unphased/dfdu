@@ -28,7 +28,7 @@ pub(crate) fn enabled() -> bool {
 pub(crate) fn delete_terminal_image() {
     if enabled() {
         let mut out = io::stdout().lock();
-        let _ = out.write_all(&jpg_preview::delete_image(IMAGE_ID));
+        let _ = out.write_all(&kitty_preview::delete_image(IMAGE_ID));
         let _ = out.flush();
     }
 }
@@ -82,7 +82,7 @@ struct Job {
 
 pub(crate) struct Decoded {
     job: Job,
-    upload: Option<jpg_preview::ImageUpload>,
+    upload: Option<kitty_preview::ImageUpload>,
 }
 
 /// One in-flight decode, no queued obsolete work, and one stream awaiting a draw. Dropping never
@@ -94,7 +94,7 @@ pub(crate) struct Preview<W: Write> {
     results: Receiver<Decoded>,
     busy: bool,
     attempted: bool,
-    cached: Option<jpg_preview::ImageUpload>,
+    cached: Option<kitty_preview::ImageUpload>,
     dimensions: Option<(u32, u32)>,
     uploaded: bool,
     placement: Option<Rect>,
@@ -104,7 +104,7 @@ impl<W: Write> Preview<W> {
     pub(crate) fn new(out: W, enabled: bool) -> io::Result<Self> {
         if enabled {
             Self::with_decoder(out, |request| {
-                jpg_preview::upload_image(&request.path, IMAGE_ID).ok()
+                kitty_preview::upload_image(&request.path, IMAGE_ID).ok()
             })
         } else {
             Ok(Self {
@@ -124,7 +124,7 @@ impl<W: Write> Preview<W> {
 
     fn with_decoder(
         out: W,
-        decode: impl Fn(&Request) -> Option<jpg_preview::ImageUpload> + Send + 'static,
+        decode: impl Fn(&Request) -> Option<kitty_preview::ImageUpload> + Send + 'static,
     ) -> io::Result<Self> {
         let (work, jobs) = bounded::<Job>(1);
         let (done, results) = bounded(1);
@@ -196,7 +196,7 @@ impl<W: Write> Preview<W> {
         });
         if placement != self.placement {
             if let Some(area) = placement {
-                let stream = jpg_preview::place_image(
+                let stream = kitty_preview::place_image(
                     usize::from(area.width),
                     usize::from(area.height),
                     usize::from(area.x),
@@ -206,7 +206,7 @@ impl<W: Write> Preview<W> {
                 .map_err(|err| io::Error::other(err.to_string()))?;
                 self.out.write_all(&stream)?;
             } else {
-                self.out.write_all(&jpg_preview::hide_image(IMAGE_ID))?;
+                self.out.write_all(&kitty_preview::hide_image(IMAGE_ID))?;
             }
             self.out.flush()?;
             self.placement = placement;
@@ -252,7 +252,7 @@ impl<W: Write> Preview<W> {
         self.dimensions = None;
         self.placement = None;
         if self.uploaded {
-            self.out.write_all(&jpg_preview::delete_image(IMAGE_ID))?;
+            self.out.write_all(&kitty_preview::delete_image(IMAGE_ID))?;
             self.out.flush()?;
             self.uploaded = false;
         }

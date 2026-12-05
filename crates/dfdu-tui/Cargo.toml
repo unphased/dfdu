@@ -12,7 +12,7 @@ homepage.workspace = true
 workspace = true
 
 [dependencies]
-jpg-preview = { version = "0.1.0", git = "https://github.com/unphased/vim-config", rev = "21e3bf35dfcc99e6d9898a329ec95a9ca8712f97" }
+kitty-preview = { version = "0.1.0", git = "https://github.com/unphased/kitty-preview", rev = "045cb86f686670a2b8c03683981c81c233485035" }
 dfdu-tree.workspace = true
 dfdu-scan.workspace = true
 dfdu-rules.workspace = true

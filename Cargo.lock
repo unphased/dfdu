@@ -1626,7 +1626,7 @@ dependencies = [
  "dfdu-tree",
  "dunce",
  "insta",
- "jpg-preview",
+ "kitty-preview",
  "proptest",
  "ratatui",
  "tachyonfx",
@@ -3429,18 +3429,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "jpg-preview"
-version = "0.1.0"
-source = "git+https://github.com/unphased/vim-config?rev=21e3bf35dfcc99e6d9898a329ec95a9ca8712f97#21e3bf35dfcc99e6d9898a329ec95a9ca8712f97"
-dependencies = [
- "base64 0.22.1",
- "fast_image_resize",
- "hayro",
- "image",
- "libc",
-]
-
-[[package]]
 name = "js-sys"
 version = "0.3.107"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3508,6 +3496,18 @@ checksum = "0bb81a721ba76aa095b7f45deb180504f786904e56ca4b8e141f66eb89a78b75"
 dependencies = [
  "accesskit",
  "accesskit_consumer",
+]
+
+[[package]]
+name = "kitty-preview"
+version = "0.1.0"
+source = "git+https://github.com/unphased/kitty-preview?rev=045cb86f686670a2b8c03683981c81c233485035#045cb86f686670a2b8c03683981c81c233485035"
+dependencies = [
+ "base64 0.22.1",
+ "fast_image_resize",
+ "hayro",
+ "image",
+ "libc",
 ]
 
 [[package]]

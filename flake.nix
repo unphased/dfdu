@@ -22,7 +22,7 @@
           src = self;
           cargoLock = {
             lockFile = ./Cargo.lock;
-            outputHashes."jpg-preview-0.1.0" = "sha256-gWDH/j4QURDTjEpNhimJPJk+bzY4iPJg8123bdcwTM4=";
+            outputHashes."kitty-preview-0.1.0" = "sha256-i3QNtApOVNJuqcu0YI/VZ/I5ZHvcSri2W26e5Sn+zCA=";
           };
           cargoBuildFlags = [ "-p" "dfdu" ];
           # The test suite needs a terminal, FUSE and root for some cases; CI runs it.

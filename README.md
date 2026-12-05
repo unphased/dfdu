@@ -51,7 +51,8 @@ sequenceDiagram
 - **Multiple roots:** `dfdu PATH PATH...` scans and browses several roots in one tree.
 - **Image preview:** JPEG, PNG, ARW and the first page of PDFs get a Kitty graphics preview beside
   the selected row (`DFDU_IMAGE_PREVIEW=1` forces it on, `=0` off). Cargo builds the same pinned
-  Rust renderer used by lf. No local vim checkout, Poppler or preview executable is required.
+  [kitty-preview](https://github.com/unphased/kitty-preview) library used by lf. No local vim
+  checkout, Poppler or preview executable is required.
 - **Builds:** dev and test builds use `line-tables-only` debug info; opt in to full debug info
   with `CARGO_PROFILE_DEV_DEBUG=true`. `make test` runs the suite, `make install` builds and
   copies to `~/.local/bin/dfdu`, and `make clean-debug` drops `target/debug`.

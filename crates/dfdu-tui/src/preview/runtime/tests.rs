@@ -37,15 +37,15 @@ impl Output {
     }
 }
 
-fn upload(stream: &[u8]) -> jpg_preview::ImageUpload {
-    jpg_preview::ImageUpload {
+fn upload(stream: &[u8]) -> kitty_preview::ImageUpload {
+    kitty_preview::ImageUpload {
         stream: stream.to_vec(),
         dimensions: (800, 400),
     }
 }
 
 fn placement(area: Rect) -> Vec<u8> {
-    jpg_preview::place_image(
+    kitty_preview::place_image(
         area.width.into(),
         area.height.into(),
         area.x.into(),
@@ -89,7 +89,7 @@ fn decode_is_async_cached_and_written_only_after_a_frame() {
     );
     assert!(starts.try_recv().is_err(), "redraw must not decode again");
     preview.after_draw(None).unwrap();
-    assert_eq!(out.take(), jpg_preview::delete_image(IMAGE_ID));
+    assert_eq!(out.take(), kitty_preview::delete_image(IMAGE_ID));
     drop(preview);
     assert!(out.take().is_empty(), "already cleared");
 }
@@ -155,7 +155,7 @@ fn geometry_changes_only_replace_placement_and_drop_frees_image() {
     }
     let hidden = Request::new(first.path.clone(), Rect::default());
     preview.after_draw(Some(hidden.clone())).unwrap();
-    assert_eq!(out.take(), jpg_preview::hide_image(IMAGE_ID));
+    assert_eq!(out.take(), kitty_preview::hide_image(IMAGE_ID));
     preview.after_draw(Some(hidden)).unwrap();
     assert!(out.take().is_empty());
     preview.after_draw(Some(first.clone())).unwrap();
@@ -165,7 +165,7 @@ fn geometry_changes_only_replace_placement_and_drop_frees_image() {
     );
     assert!(starts.try_recv().is_err(), "resize must not decode again");
     drop(preview);
-    assert_eq!(out.take(), jpg_preview::delete_image(IMAGE_ID));
+    assert_eq!(out.take(), kitty_preview::delete_image(IMAGE_ID));
 }
 
 #[test]
@@ -230,12 +230,12 @@ fn selection_change_and_disable_free_uploaded_pixels() {
     preview.after_draw(Some(image("a.jpg"))).unwrap();
     out.take();
     preview.after_draw(Some(image("b.jpg"))).unwrap();
-    assert_eq!(out.take(), jpg_preview::delete_image(IMAGE_ID));
+    assert_eq!(out.take(), kitty_preview::delete_image(IMAGE_ID));
     preview.complete(preview.results().recv_timeout(WAIT).unwrap());
     preview.after_draw(Some(image("b.jpg"))).unwrap();
     out.take();
     preview.disable().unwrap();
-    assert_eq!(out.take(), jpg_preview::delete_image(IMAGE_ID));
+    assert_eq!(out.take(), kitty_preview::delete_image(IMAGE_ID));
     drop(preview);
     assert!(out.take().is_empty());
 }
@@ -273,7 +273,7 @@ fn partial_upload_is_freed_on_cleanup() {
     assert!(preview.after_draw(Some(image("a.jpg"))).is_err());
     assert_eq!(out.take(), b"u");
     preview.disable().unwrap();
-    assert_eq!(out.take(), jpg_preview::delete_image(IMAGE_ID));
+    assert_eq!(out.take(), kitty_preview::delete_image(IMAGE_ID));
 }
 
 #[test]

@@ -87,7 +87,7 @@ pub fn supported_terminal(
 
 /// Checks the filename extension, not the contents.
 pub fn is_image(path: &Path) -> bool {
-    jpg_preview::is_supported_image(path)
+    kitty_preview::is_supported_image(path)
 }
 
 /// A selected image and its placement in terminal cells.
