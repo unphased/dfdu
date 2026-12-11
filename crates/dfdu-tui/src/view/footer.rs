@@ -55,7 +55,7 @@ pub fn status(f: &mut Frame, app: &App, area: Rect, list_view: bool) {
             if msg.is_empty() {
                 peer
             } else {
-                format!("{peer} | {msg}")
+                format!("{msg} | {peer}")
             }
         },
     );

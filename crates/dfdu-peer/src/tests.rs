@@ -251,6 +251,8 @@ fn transport_drop_cancels_blocked_bridges_and_reaps_child() {
     let pid = rustix::process::Pid::from_raw(child.id() as i32).unwrap();
     let transport = Transport {
         child,
+        host: "testhost".into(),
+        stderr: vec![],
         stop,
         threads: vec![worker],
     };

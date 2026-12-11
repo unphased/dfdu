@@ -15,6 +15,28 @@ fn app(busy: bool, errors: u64, t0: Instant) -> App {
     app
 }
 
+#[cfg(unix)]
+#[test]
+fn peer_metadata_does_not_hide_connection_errors() {
+    let mut app = app(false, 0, Instant::now());
+    app.peer = Some(crate::PeerOptions {
+        peer: std::sync::Arc::new(dfdu_peer::Peer::start(vec![]).unwrap()),
+        remote_bin: dfdu_peer::DEFAULT_REMOTE_BIN.into(),
+    });
+    let error = "peer: ssh to nas: Permission denied (publickey).";
+    app.session.status = Some(error.into());
+    let mut terminal = ratatui::Terminal::new(ratatui::backend::TestBackend::new(60, 1)).unwrap();
+    terminal.draw(|f| status(f, &app, f.area(), true)).unwrap();
+    let text: String = terminal
+        .backend()
+        .buffer()
+        .content
+        .iter()
+        .map(|c| c.symbol())
+        .collect();
+    assert!(text.contains(error), "{text}");
+}
+
 fn shown(app: &App, width: u16) -> String {
     line(app, width)
         .spans

@@ -35,6 +35,8 @@ const LIMIT: usize = 64 * 1024;
 const TIMEOUT: Duration = Duration::from_secs(10);
 /// Allowed before the hello exchange; ssh may spend this long on auth fallbacks.
 const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(30);
+// SSH can close stdout just before writing its final diagnostic to stderr.
+const SSH_ERROR_GRACE: Duration = Duration::from_millis(100);
 const CONNECT_TIMEOUT: Duration = Duration::from_millis(250);
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -251,8 +253,58 @@ fn connect_local(path: &Path) -> io::Result<UnixStream> {
 }
 struct Transport {
     child: Child,
+    host: String,
+    stderr: Vec<u8>,
     stop: Arc<AtomicBool>,
     threads: Vec<thread::JoinHandle<()>>,
+}
+impl Transport {
+    fn drain_stderr(&mut self) {
+        const STDERR_LIMIT: usize = 8192;
+        let Some(stderr) = &mut self.child.stderr else {
+            return;
+        };
+        let mut bytes = [0; 4096];
+        // Drain even after the buffer fills so SSH cannot block on its stderr pipe.
+        // Bound each tick and keep the tail, where SSH normally writes the failure.
+        for _ in 0..32 {
+            match stderr.read(&mut bytes) {
+                Ok(0) => break,
+                Ok(n) => {
+                    self.stderr.extend_from_slice(&bytes[..n]);
+                    let excess = self.stderr.len().saturating_sub(STDERR_LIMIT);
+                    self.stderr.drain(..excess);
+                }
+                Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+                Err(_) => break,
+            }
+        }
+    }
+
+    fn diagnostic(&mut self, cause: &io::Error) -> String {
+        self.drain_stderr();
+        // Put the final diagnostic before banner noise in a narrow status line.
+        let stderr = String::from_utf8_lossy(&self.stderr)
+            .lines()
+            .rev()
+            .map(|line| {
+                line.chars()
+                    .filter(|c| !c.is_control() || c.is_whitespace())
+                    .collect::<String>()
+                    .split_whitespace()
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            })
+            .filter(|line| !line.is_empty())
+            .collect::<Vec<_>>()
+            .join(" ");
+        if stderr.is_empty() || cause.kind() == io::ErrorKind::ConnectionAborted {
+            // An explicit peer refusal is more useful than an SSH login banner.
+            format!("ssh to {}: {cause}", self.host)
+        } else {
+            format!("ssh to {}: {stderr} ({cause})", self.host)
+        }
+    }
 }
 impl Drop for Transport {
     fn drop(&mut self) {
@@ -576,10 +628,12 @@ fn connect(dir: &Path, target: &str, bin: &str) -> io::Result<(UnixStream, Optio
         .process_group(0)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .stderr(Stdio::null())
+        .stderr(Stdio::piped())
         .spawn()?;
     let mut transport = Transport {
         child,
+        host,
+        stderr: vec![],
         stop: Arc::new(AtomicBool::new(false)),
         threads: vec![],
     };
@@ -591,6 +645,7 @@ fn connect(dir: &Path, target: &str, bin: &str) -> io::Result<(UnixStream, Optio
     nonblocking(&bridge)?;
     nonblocking(&input)?;
     nonblocking(&output)?;
+    nonblocking(transport.child.stderr.as_ref().unwrap())?;
     let stop = transport.stop.clone();
     transport
         .threads
@@ -612,7 +667,8 @@ fn check_size(frame: &Frame) -> io::Result<()> {
 }
 struct Link {
     stream: UnixStream,
-    _child: Option<Transport>,
+    transport: Option<Transport>,
+    failure: Option<(Instant, io::Error)>,
     input: Vec<u8>,
     output: Vec<u8>,
     last: Instant,
@@ -640,7 +696,8 @@ impl Link {
     ) -> io::Result<Self> {
         let mut link = Self {
             stream,
-            _child: child,
+            transport: child,
+            failure: None,
             input: vec![],
             output: vec![],
             last: Instant::now(),
@@ -695,6 +752,25 @@ impl Link {
         Ok(())
     }
     fn poll(&mut self) -> io::Result<Option<String>> {
+        if let Some(transport) = &mut self.transport {
+            transport.drain_stderr();
+        }
+        if let Some((at, _)) = &self.failure {
+            return if at.elapsed() < SSH_ERROR_GRACE {
+                Ok(None)
+            } else {
+                Err(self.failure.take().unwrap().1)
+            };
+        }
+        match self.poll_stream() {
+            Err(e) if self.transport.is_some() => {
+                self.failure = Some((Instant::now(), e));
+                Ok(None)
+            }
+            result => result,
+        }
+    }
+    fn poll_stream(&mut self) -> io::Result<Option<String>> {
         if self.output.len() > LIMIT {
             return Err(error("peer is not reading: pending output exceeds 64 KiB"));
         }
@@ -761,7 +837,8 @@ impl Link {
                             }
                             Frame::Ping {} if self.ready => {}
                             Frame::Bye { reason } => {
-                                return Err(error(
+                                return Err(io::Error::new(
+                                    io::ErrorKind::ConnectionAborted,
                                     reason.unwrap_or_else(|| "peer disconnected".into()),
                                 ));
                             }
@@ -866,7 +943,8 @@ fn run(
                     }) {
                         Ok(value) => link = Some(value),
                         Err(e) => {
-                            let _ = tx.send(Event::Error(e.to_string()));
+                            let target = target.split_whitespace().collect::<Vec<_>>().join(" ");
+                            let _ = tx.send(Event::Error(format!("cannot bind: {e} ({target})")));
                         }
                     }
                 }
@@ -972,8 +1050,12 @@ fn run(
                 ),
                 Ok(None) => {}
                 Err(e) => {
+                    let message = active
+                        .transport
+                        .as_mut()
+                        .map_or_else(|| e.to_string(), |transport| transport.diagnostic(&e));
                     link = None;
-                    let _ = tx.send(Event::Error(e.to_string()));
+                    let _ = tx.send(Event::Error(message));
                     publish(&status, &tx, &mut instance, &dir, Status::default());
                 }
             }

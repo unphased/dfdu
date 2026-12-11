@@ -54,8 +54,10 @@ Enter fetches the list through SSH; select an instance and press Enter again.
 Local instances bind without SSH. The browser where you press Enter becomes master.
 Press `r` to refresh or `m` for manual `ID`, `HOST ID` or `HOST:ID` entry.
 Press `B` again on either bound side to unbind; Escape closes the panel or prompt. The footer shows the local ID when unbound, or the role and
-partner's host/ID when bound. A second binder is refused. Connection errors appear in the
-status line. Browsing remains independent: navigation sync and role swapping
+partner's host/ID when bound. A second binder is refused. Connection errors appear first in
+the status line, before peer details. Remote connection errors include the SSH host and
+SSH's error output, such as authentication failures or a missing remote executable.
+Browsing remains independent: navigation sync and role swapping
 are not implemented yet. `--bind TARGET` binds at startup.
 
 ```sh
