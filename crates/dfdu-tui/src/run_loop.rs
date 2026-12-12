@@ -166,6 +166,10 @@ where
         #[cfg(unix)]
         navigation.tick(session);
         #[cfg(unix)]
+        if navigation.advance(session) {
+            input_dirty = true;
+        }
+        #[cfg(unix)]
         {
             let app = session.front_mut();
             app.peer_background.tick(app.peer.as_ref(), now);
@@ -215,7 +219,13 @@ where
         }
 
         #[cfg(unix)]
-        let discovery_wake = session.front().peer_background.wake_at();
+        let discovery_wake = [
+            session.front().peer_background.wake_at(),
+            session.front().nav.backlog.wake_at(),
+        ]
+        .into_iter()
+        .flatten()
+        .min();
         #[cfg(not(unix))]
         let discovery_wake = None;
         let wake = [
@@ -327,14 +337,17 @@ where
                     Ok(dfdu_peer::Event::Status(_)) => {
                         navigation.reset(session.front_mut());
                     }
-                    Ok(dfdu_peer::Event::Nav(nav)) => navigation.receive(session, nav),
+                    Ok(dfdu_peer::Event::Nav(nav)) => navigation.queue(session, nav),
                     Ok(dfdu_peer::Event::NavHash(hash)) => {
                         if hash.seq == session.front().nav.seq {
                             session.front_mut().nav.expected = Some(hash.hash);
                             crate::peer::nav::publish(session.front());
+                        } else {
+                            session.front_mut().nav.backlog.hash(hash);
                         }
                     }
                     Ok(dfdu_peer::Event::NavStatus { from, status }) => {
+                        session.front_mut().nav.behind(from.clone(), status.queued);
                         if status.seq == session.front().nav.seq {
                             session.front_mut().nav.found(from, status);
                         }

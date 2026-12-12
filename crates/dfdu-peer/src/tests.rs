@@ -385,7 +385,7 @@ fn navigation_wire_and_direction() {
         best: Some("/target/a".into()),
         candidates: 1,
         verdict: Verdict::HashMatch,
-            queued: 0,
+        queued: 0,
     });
     assert!(
         wire(
@@ -415,7 +415,7 @@ fn local_navigation_delivers_every_selection_and_status() {
                 best: None,
                 candidates: 0,
                 verdict: Verdict::Pending,
-            queued: 0,
+                queued: 0,
             })
             .is_err()
     );
@@ -652,7 +652,7 @@ fn one_master_drives_several_slaves() {
                 best: None,
                 candidates,
                 verdict: Verdict::NameOnly,
-            queued: 0,
+                queued: 0,
             })
             .unwrap();
     }

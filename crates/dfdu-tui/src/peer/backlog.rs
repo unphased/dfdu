@@ -28,27 +28,72 @@ pub(crate) struct Backlog {
 
 impl Backlog {
     /// Queues `nav` behind the others.
-    pub fn push(&mut self, _nav: Nav) {}
+    pub fn push(&mut self, nav: Nav) {
+        if self.navs.is_empty() {
+            self.dropped = 0;
+        }
+        self.navs.push_back(nav);
+        if self.navs.len() > CAP
+            && let Some(old) = self.navs.pop_front()
+        {
+            self.hashes.remove(&old.seq);
+            self.dropped += 1;
+        }
+    }
 
     /// Keeps the master's hash until its selection is applied.
-    pub fn hash(&mut self, _hash: NavHash) {}
+    pub fn hash(&mut self, hash: NavHash) {
+        if self.navs.iter().any(|n| n.seq == hash.seq) {
+            self.hashes.insert(hash.seq, hash.hash);
+        }
+    }
 
     /// Selections waiting.
     pub fn len(&self) -> usize {
-        0
+        self.navs.len()
     }
 
     /// The next selection to apply, with its hash if it came: once the one shown has settled
     /// (or [`PATIENCE`] ran out) and stayed for [`DWELL`]. `settled` says whether the shown
     /// selection's verdict is final.
-    pub fn next(&mut self, _now: Instant, _settled: bool) -> Option<(Nav, Option<String>)> {
-        None
+    pub fn next(&mut self, now: Instant, settled: bool) -> Option<(Nav, Option<String>)> {
+        if let Some(applied) = self.applied {
+            if self.settled.is_none() && (settled || now >= applied + PATIENCE) {
+                self.settled = Some(now);
+            }
+            if self.settled.is_none_or(|at| now < at + DWELL) {
+                return None;
+            }
+        }
+        let nav = self.navs.pop_front()?;
+        let hash = self.hashes.remove(&nav.seq);
+        self.applied = Some(now);
+        self.settled = None;
+        Some((nav, hash))
     }
 
     /// When [`Backlog::next`] may have one ready, for the loop's wake.
     pub fn wake_at(&self) -> Option<Instant> {
-        None
+        if self.navs.is_empty() {
+            return None;
+        }
+        match (self.applied, self.settled) {
+            (_, Some(at)) => Some(at + DWELL),
+            (Some(at), None) => Some(at + PATIENCE),
+            (None, None) => Some(Instant::now()),
+        }
     }
+}
+
+/// A buffer gauge for `n` selections waiting, out of [`CAP`].
+pub(crate) fn bar(n: usize) -> String {
+    const CELLS: usize = 8;
+    let full = n.saturating_mul(CELLS).div_ceil(CAP).min(CELLS);
+    format!(
+        "▕{}{}▏ {n} queued",
+        "█".repeat(full),
+        "░".repeat(CELLS - full)
+    )
 }
 
 #[cfg(test)]
@@ -123,7 +168,8 @@ mod tests {
         });
         let (first, hash) = b.next(t, true).unwrap();
         assert_eq!((first.seq, hash), (1, None));
-        let (second, hash) = b.next(t + PATIENCE + DWELL, true).unwrap();
+        assert!(b.next(t + MS, true).is_none(), "settled: dwell starts");
+        let (second, hash) = b.next(t + MS + DWELL, true).unwrap();
         assert_eq!((second.seq, hash.as_deref()), (2, Some("two")));
     }
 

@@ -131,6 +131,8 @@ pub fn sample_hash(path: &Path) -> io::Result<String> {
 }
 /// The most selections (and as many hashes) a mailbox holds; past it the oldest go.
 pub const QUEUE: usize = 200;
+/// Frames are added to a link's output only while it holds less than this.
+const CHUNK: usize = 8 * 1024;
 #[derive(Default)]
 struct Pending {
     navs: std::collections::VecDeque<Nav>,
@@ -138,16 +140,20 @@ struct Pending {
     status: Option<NavStatus>,
 }
 impl Pending {
+    /// Queues `nav` behind the others; older or repeated sequences are ignored.
     fn nav(&mut self, nav: Nav) {
         if self.navs.back().is_none_or(|old| nav.seq > old.seq) {
-            self.navs.clear();
-            self.hashes.retain(|hash| hash.seq == nav.seq);
             self.navs.push_back(nav);
+            if self.navs.len() > QUEUE {
+                self.navs.pop_front();
+            }
         }
     }
     fn hash(&mut self, hash: NavHash) {
-        self.hashes.clear();
         self.hashes.push_back(hash);
+        if self.hashes.len() > QUEUE {
+            self.hashes.pop_front();
+        }
     }
 }
 
@@ -477,28 +483,25 @@ impl Peer {
         self.control.send(Control::Swap).map_err(io::Error::other)
     }
 
-    /// Retain only the newest unsent selection. Sequence numbers must increase within a binding.
-    /// Only a bound master may send. Older or duplicate sequences are ignored.
-    /// A frame already being written cannot be withdrawn; receivers also check sequences.
+    /// Queue a selection for every slave, in order, up to [`QUEUE`] unsent. Sequence numbers must
+    /// increase within a binding. Only a bound master may send. Older or duplicate sequences are
+    /// ignored; receivers also check sequences.
     pub fn send_nav(&self, nav: Nav) -> io::Result<()> {
         self.check_role(Role::Master)?;
         check_size(&Frame::Nav(nav.clone()))?;
         self.pending.lock().unwrap().nav(nav);
         Ok(())
     }
-    /// Send the bound master's sampled hash for its current selection.
-    /// Hashes for any other sequence are discarded by the transport.
+    /// Send the bound master's sampled hash for a selection it sent. Hashes for selections not
+    /// sent are discarded by the transport.
     pub fn send_nav_hash(&self, hash: NavHash) -> io::Result<()> {
         self.check_role(Role::Master)?;
         check_size(&Frame::NavHash(hash.clone()))?;
-        let mut pending = self.pending.lock().unwrap();
-        if pending.hashes.back().is_none_or(|old| hash.seq >= old.seq) {
-            pending.hash(hash);
-        }
+        self.pending.lock().unwrap().hash(hash);
         Ok(())
     }
-    /// Send the bound slave's verdict for the current received selection.
-    /// Status for any other sequence is discarded. Pending verdicts coalesce.
+    /// Send the bound slave's verdict for a received selection, the one it is showing.
+    /// Status for a selection not received is discarded. Unsent verdicts coalesce.
     pub fn send_nav_status(&self, status: NavStatus) -> io::Result<()> {
         self.check_role(Role::Slave)?;
         let mut pending = self.pending.lock().unwrap();
@@ -843,12 +846,13 @@ impl Link {
                                 }
                             }
                             Frame::NavHash(hash) if self.ready && self.role == Role::Slave => {
-                                if self.received_seq == Some(hash.seq) {
+                                if self.received_seq.is_some_and(|seq| hash.seq <= seq) {
                                     self.incoming.hash(hash);
                                 }
                             }
                             Frame::NavStatus(status) if self.ready && self.role == Role::Master => {
-                                if self.sent_seq == Some(status.seq) {
+                                // A slave works through its queue: older verdicts count.
+                                if self.sent_seq.is_some_and(|seq| status.seq <= seq) {
                                     self.incoming.status = Some(status);
                                 }
                             }
@@ -1022,48 +1026,53 @@ fn run(
         }
         let queued = std::mem::take(&mut *pending.lock().unwrap());
         let mut flipped = false;
+        // Held until any change of role is published: a swap's first selection can arrive in
+        // the same read as the swap, and must not reach the browser as its old role.
+        let mut received = Vec::new();
         links.retain_mut(|active| {
             if active.ready && !active.swapping {
                 if active.role == Role::Master {
-                    if let Some(nav) = queued.navs.back()
-                        && active.sent_seq.is_none_or(|seq| nav.seq > seq)
-                    {
-                        active.sent_seq = Some(nav.seq);
-                        active.outgoing.nav(nav.clone());
+                    for nav in &queued.navs {
+                        if active.sent_seq.is_none_or(|seq| nav.seq > seq) {
+                            active.sent_seq = Some(nav.seq);
+                            active.outgoing.nav(nav.clone());
+                        }
                     }
-                    if let Some(hash) = queued.hashes.back()
-                        && active.sent_seq == Some(hash.seq)
-                    {
-                        active.outgoing.hash(hash.clone());
+                    for hash in &queued.hashes {
+                        if active.sent_seq.is_some_and(|seq| hash.seq <= seq) {
+                            active.outgoing.hash(hash.clone());
+                        }
                     }
                 } else if let Some(status) = &queued.status
-                    && active.received_seq == Some(status.seq)
+                    && active.received_seq.is_some_and(|seq| status.seq <= seq)
                 {
                     active.outgoing.status = Some(status.clone());
                 }
-                // Do not append selections behind a blocked stream. Keep one latest slot.
-                if active.output.is_empty() {
-                    if let Some(nav) = active.outgoing.navs.pop_front() {
-                        active.queue(Frame::Nav(nav));
-                    } else if let Some(hash) = active.outgoing.hashes.pop_front() {
-                        active.queue(Frame::NavHash(hash));
-                    } else if let Some(status) = active.outgoing.status.take() {
-                        active.queue(Frame::NavStatus(status));
-                    }
+                // Feed the stream as it drains, so a blocked peer holds at most the queue: each
+                // hash after its selection.
+                while active.output.len() < CHUNK {
+                    let out = &mut active.outgoing;
+                    let hash_due = (out.hashes.front())
+                        .is_some_and(|h| out.navs.front().is_none_or(|n| h.seq < n.seq));
+                    let frame = if hash_due {
+                        out.hashes.pop_front().map(Frame::NavHash)
+                    } else if let Some(nav) = out.navs.pop_front() {
+                        Some(Frame::Nav(nav))
+                    } else {
+                        out.status.take().map(Frame::NavStatus)
+                    };
+                    let Some(frame) = frame else { break };
+                    active.queue(frame);
                 }
             }
             let previous_role = active.role;
             let result = active.poll();
             flipped |= previous_role != active.role;
-            for nav in active.incoming.navs.drain(..) {
-                let _ = tx.send(Event::Nav(nav));
-            }
-            for hash in active.incoming.hashes.drain(..) {
-                let _ = tx.send(Event::NavHash(hash));
-            }
+            received.extend(active.incoming.navs.drain(..).map(Event::Nav));
+            received.extend(active.incoming.hashes.drain(..).map(Event::NavHash));
             if let Some(status) = active.incoming.status.take() {
                 let from = active.peer.clone().unwrap_or_default();
-                let _ = tx.send(Event::NavStatus { from, status });
+                received.push(Event::NavStatus { from, status });
             }
             match result {
                 Ok(Some(id)) => {
@@ -1096,6 +1105,9 @@ fn run(
         if now != shown {
             shown = now.clone();
             publish(&status, &tx, &mut instance, &dir, now);
+        }
+        for event in received {
+            let _ = tx.send(event);
         }
         thread::sleep(Duration::from_millis(10));
     }

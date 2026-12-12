@@ -484,6 +484,8 @@ pub(crate) struct State {
     pub found: Vec<(String, dfdu_peer::NavStatus)>,
     /// A slave's queue of the master's selections; kept across them.
     pub backlog: crate::peer::backlog::Backlog,
+    /// A master's count of selections waiting on each slave (`host/id`).
+    pub behind: Vec<(String, usize)>,
 }
 #[derive(Debug)]
 pub(crate) struct Candidate {
@@ -519,7 +521,13 @@ impl State {
         }
         self.found
             .sort_by(|a, b| (rank(a.1.verdict), &a.0).cmp(&(rank(b.1.verdict), &b.0)));
-        self.footer = match self.found.as_slice() {
+        self.summarize();
+    }
+
+    /// The master's footer: the verdicts for the current selection, then any slave behind.
+    fn summarize(&mut self) {
+        let verdicts = match self.found.as_slice() {
+            [] => mark(Verdict::Pending).to_string(),
             [(_, s)] => format!(
                 "{} {} {}",
                 mark(s.verdict),
@@ -532,10 +540,23 @@ impl State {
                 .collect::<Vec<_>>()
                 .join(" · "),
         };
+        let behind = (self.behind.iter())
+            .map(|(from, n)| format!("{} {}", host(from), crate::peer::backlog::bar(*n)));
+        self.footer = std::iter::once(verdicts)
+            .chain(behind)
+            .collect::<Vec<_>>()
+            .join(" · ");
     }
 
     /// Records how many selections wait on slave `from` (`host/id`).
-    pub fn behind(&mut self, _from: String, _queued: usize) {}
+    pub fn behind(&mut self, from: String, queued: usize) {
+        self.behind.retain(|(f, _)| *f != from);
+        if queued > 0 {
+            self.behind.push((from, queued));
+            self.behind.sort();
+        }
+        self.summarize();
+    }
 
     pub fn complete(&mut self, (seq, path, hash): Result) {
         if seq == self.seq {
@@ -613,6 +634,13 @@ impl Workers {
         }
         Self { queue, results }
     }
+    /// Adds a job behind the others.
+    pub fn add(&self, job: (u64, String)) {
+        if let Some(jobs) = self.queue.0.lock().unwrap().as_mut() {
+            jobs.insert(0, job);
+        }
+        self.queue.1.notify_one();
+    }
     pub fn replace(&self, jobs: Vec<(u64, String)>) {
         *self.queue.0.lock().unwrap() = Some(jobs);
         self.queue.1.notify_all();
@@ -645,7 +673,7 @@ pub(crate) fn panel_height(app: &crate::app::App, height: u16) -> u16 {
             .min(10)
             .min(height / 2);
     }
-    if s.candidates.is_empty()
+    if (s.candidates.is_empty() && s.backlog.len() == 0)
         || app
             .peer
             .as_ref()
@@ -726,6 +754,15 @@ pub(crate) fn draw(f: &mut ratatui::Frame, app: &crate::app::App, rect: ratatui:
         ),
         Verdict::Pending | Verdict::None => ratatui::text::Span::raw(" … checking "),
     });
+    let queue = (s.backlog.len() > 0).then(|| {
+        ratatui::text::Span::raw(format!(" {} ", crate::peer::backlog::bar(s.backlog.len())))
+    });
+    let dropped = (s.backlog.dropped > 0).then(|| {
+        ratatui::text::Span::styled(
+            format!(" {} dropped ", s.backlog.dropped),
+            theme.status_warn,
+        )
+    });
     let title = ratatui::text::Line::from_iter(
         [ratatui::text::Span::raw(if s.focus {
             "Candidates: j/k Enter Esc"
@@ -733,7 +770,9 @@ pub(crate) fn draw(f: &mut ratatui::Frame, app: &crate::app::App, rect: ratatui:
             "Candidates: C focus"
         })]
         .into_iter()
-        .chain(sign),
+        .chain(sign)
+        .chain(queue)
+        .chain(dropped),
     );
     let border = if s.best().is_some_and(|c| s.near_miss(&c.path)) {
         theme.status_warn
@@ -824,16 +863,14 @@ impl Runtime {
                     }
                     self.last_selection = Some(selection);
                     session.front_mut().nav.seq = seq;
-                    session.front_mut().nav.footer = mark(Verdict::Pending).into();
                     session.front_mut().nav.found.clear();
+                    session.front_mut().nav.summarize();
                     let _ = peer.send_nav(nav);
-                    self.generation += 1;
-                    self.workers
-                        .replace(if dir || !local_files(session.front()) {
-                            vec![]
-                        } else {
-                            vec![(self.generation, path)]
-                        });
+                    // Every selection's hash, tagged with its sequence: a slave may still be
+                    // working through older ones.
+                    if !dir && local_files(session.front()) {
+                        self.workers.add((seq, path));
+                    }
                 }
             }
             dfdu_peer::Role::Slave => {
@@ -883,6 +920,37 @@ impl Runtime {
         self.generation += 1;
         self.workers.replace(vec![]);
     }
+    /// Queues a selection from the master; [`Runtime::advance`] applies it in turn.
+    pub fn queue<B: dfdu_scan::Backend>(
+        &mut self,
+        session: &mut dfdu_session::Session<'_, B, crate::app::App>,
+        nav: Nav,
+    ) {
+        session.front_mut().nav.backlog.push(nav);
+        self.advance(session);
+        publish(session.front());
+    }
+
+    /// Applies the next queued selection once the one shown has settled and dwelled. Returns
+    /// whether it applied one.
+    pub fn advance<B: dfdu_scan::Backend>(
+        &mut self,
+        session: &mut dfdu_session::Session<'_, B, crate::app::App>,
+    ) -> bool {
+        let s = &session.front().nav;
+        let settled = (s.candidates.iter()).all(|c| s.verdict(c) != Verdict::Pending);
+        let next = (session.front_mut().nav.backlog).next(std::time::Instant::now(), settled);
+        let Some((nav, hash)) = next else {
+            return false;
+        };
+        self.receive(session, nav);
+        if let Some(hash) = hash {
+            session.front_mut().nav.expected = Some(hash);
+            publish(session.front());
+        }
+        true
+    }
+
     pub fn receive<B: dfdu_scan::Backend>(
         &mut self,
         session: &mut dfdu_session::Session<'_, B, crate::app::App>,
@@ -924,9 +992,11 @@ impl Runtime {
             .map(|c| (self.generation, c.path.clone()))
             .collect();
         let best = candidates.first().map(|c| c.path.clone());
+        let backlog = std::mem::take(&mut session.front_mut().nav.backlog);
         session.front_mut().nav = State {
             seq: nav.seq,
             candidates,
+            backlog,
             expected,
             size: (local && nav.kind == dfdu_peer::NavKind::File).then_some(nav.size),
             ..State::default()
@@ -948,17 +1018,14 @@ impl Runtime {
         let Some(peer) = app.peer.as_ref().map(|p| p.peer.clone()) else {
             return;
         };
-        if result.0 != self.generation {
-            return;
-        }
         if peer.status().role == dfdu_peer::Role::Master {
             if let Some(hash) = result.2 {
                 let _ = peer.send_nav_hash(dfdu_peer::NavHash {
-                    seq: app.nav.seq,
+                    seq: result.0,
                     hash,
                 });
             }
-        } else {
+        } else if result.0 == self.generation {
             app.nav.complete((app.nav.seq, result.1, result.2));
             publish(app);
         }
@@ -975,7 +1042,7 @@ pub(crate) fn publish(app: &crate::app::App) {
         best: best.map(|c| c.path.clone()),
         candidates: s.candidates.len(),
         verdict: best.map_or(Verdict::None, |c| s.verdict(c)),
-        queued: 0,
+        queued: s.backlog.len(),
     });
 }
 pub(crate) fn jump<B: dfdu_scan::Backend>(
