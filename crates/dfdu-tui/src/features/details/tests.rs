@@ -470,3 +470,22 @@ fn the_pane_describes_a_mount_left_out() {
     assert!(out.contains("│ m scans it"), "{out}");
     assert!(!out.contains("used of"), "{out}");
 }
+
+/// APFS clones (or reflinked copies) share their data: each file's row is marked, and the pane
+/// says how much it shares and what deleting it alone would free.
+#[test]
+fn a_file_sharing_data_with_clones_says_so() {
+    let m = crate::tests::shared_model();
+    let mut app = app_on(&m);
+    let t0 = app.session.started;
+    crate::tests::select(&mut app, "a");
+    read_full(&m, &mut app);
+    let out = render(&mut app, t0, 120, 20);
+    let row = (out.lines())
+        .find(|l| l.contains("%  a"))
+        .unwrap_or_else(|| panic!("no row for a in\n{out}"));
+    assert!(row.contains('⧉'), "{out}");
+    for want in ["600 B shared with clones", "deleting it alone frees 400 B"] {
+        assert!(out.contains(want), "{want:?} is not in\n{out}");
+    }
+}
