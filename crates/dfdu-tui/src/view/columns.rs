@@ -74,7 +74,9 @@ const SIZE: u16 = 10;
 const GUTTER: u16 = 2;
 const SHARE: u16 = 6;
 const ITEMS: u16 = 6;
-const MTIME: u16 = 10;
+/// The date alone, and the date with the time through seconds.
+pub const MTIME: u16 = 10;
+pub const MTIME_TIME: u16 = 19;
 const DELTA: u16 = 10;
 
 /// The optional columns the rows on screen have something to show in.
@@ -143,19 +145,23 @@ impl Columns {
 enum Step {
     Drop(Col),
     Bar(u16),
+    /// The date without its time, unless it is the one sorted.
+    DateOnly,
 }
 
 /// The steps in order, each taken while the name is narrower than its goal: the first ones
 /// while it is under its preferred room ([`Goal::Room`]), the rest only under [`NAME_MIN`].
-const STEPS: [(Step, Goal); 9] = [
+const STEPS: [(Step, Goal); 10] = [
     (Step::Drop(Col::Delta), Goal::Room),
     (Step::Bar(BAR_STEPS[1]), Goal::Room),
     (Step::Drop(Col::Items), Goal::Room),
     (Step::Bar(BAR_STEPS[2]), Goal::Room),
     (Step::Bar(BAR_STEPS[3]), Goal::Min),
-    (Step::Drop(Col::Mtime), Goal::Min),
+    (Step::DateOnly, Goal::Min),
     (Step::Drop(Col::Category), Goal::Min),
+    // The date outlasts the bar.
     (Step::Bar(BAR_STEPS[4]), Goal::Min),
+    (Step::Drop(Col::Mtime), Goal::Min),
     (Step::Drop(Col::Shared), Goal::Min),
 ];
 
@@ -175,14 +181,7 @@ pub fn layout(width: u16, present: ColSet) -> Vec<(Col, u16)> {
         (Col::Bar, BAR_STEPS[0]),
         (Col::Share, SHARE),
         (Col::Items, ITEMS),
-        (
-            Col::Mtime,
-            if present.sorted == Some(Col::Mtime) {
-                19
-            } else {
-                MTIME
-            },
-        ),
+        (Col::Mtime, MTIME_TIME),
         (Col::Delta, DELTA),
         (Col::Shared, 1),
         (Col::Category, present.category.min(CATEGORY_MAX)),
@@ -208,6 +207,14 @@ pub fn layout(width: u16, present: ColSet) -> Vec<(Col, u16)> {
         }
         match step {
             Step::Drop(c) => cols.retain(|&(col, _)| col != c || Some(col) == present.sorted),
+            Step::DateOnly if present.sorted != Some(Col::Mtime) => {
+                for col in &mut cols {
+                    if col.0 == Col::Mtime {
+                        col.1 = MTIME;
+                    }
+                }
+            }
+            Step::DateOnly => {}
             Step::Bar(w) => {
                 for col in &mut cols {
                     if col.0 == Col::Bar {
@@ -383,14 +390,15 @@ mod tests {
             mtime: true,
             ..all(0)
         };
-        // The date the user asked for stays longer than the change and the items.
+        // The date the user asked for, with its time, stays longer than the change and the
+        // items.
         assert_eq!(
             shown(120, mtime),
-            "Gutter2 Size10 Bar24 Share6 Items6 Mtime10 Shared1 Name50"
+            "Gutter2 Size10 Bar16 Share6 Mtime19 Shared1 Name57"
         );
         assert_eq!(
             shown(80, mtime),
-            "Gutter2 Size10 Bar12 Share6 Mtime10 Shared1 Name30"
+            "Gutter2 Size10 Bar6 Share6 Mtime10 Shared1 Name36"
         );
     }
 
@@ -429,16 +437,16 @@ mod tests {
         };
         assert_eq!(
             shown(120, mtime),
-            "Gutter2 Size10 Bar24 Share6 Mtime19 Name53"
+            "Gutter2 Size10 Bar24 Share6 Mtime19 Name51"
         );
         // Narrower, the time goes before the date does.
         assert_eq!(shown(64, mtime), "Gutter2 Size10 Share6 Mtime10 Name30");
-        // The sorted date keeps its time.
+        // The sorted date keeps its time, before the share.
         let sorted = ColSet {
             sorted: Some(Col::Mtime),
             ..mtime
         };
-        assert_eq!(shown(64, sorted), "Gutter2 Size10 Share6 Mtime19 Name21");
+        assert_eq!(shown(64, sorted), "Gutter2 Size10 Mtime19 Name29");
     }
 
     #[test]

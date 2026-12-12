@@ -176,9 +176,10 @@ fn c_cycles_the_columns() {
     let t0 = Instant::now();
     let mut app = dev(t0);
     app.key(press(KeyCode::Char('c')), t0);
-    let out = render(&mut app, t0, 140, 12);
-    assert!(out.contains("items  modified       Δ 10-18"), "{out}");
-    assert!(out.contains("2026-10-16"), "{out}");
+    let out = render(&mut app, t0, 160, 12);
+    assert!(out.contains("items  modified (UTC)"), "{out}");
+    assert!(out.contains("Δ 10-18"), "{out}");
+    assert!(out.contains("2026-10-16 12:00:00"), "{out}");
     app.key(press(KeyCode::Char('c')), t0);
     let out = render(&mut app, t0, 140, 12);
     assert!(out.contains("columns: size and share only"), "{out}");
@@ -325,6 +326,9 @@ fn leaving_modified_sort_restores_the_requested_date_column() {
     app.key(press(KeyCode::Char('M')), t0);
     app.key(press(KeyCode::Char('s')), t0);
     let out = render(&mut app, t0, 120, 12);
+    assert!(out.contains("2026-10-18 12:00:01"), "{out}");
+    // Too narrow for the time, the requested date stays.
+    let out = render(&mut app, t0, 64, 12);
     assert!(out.contains("2026-10-18"), "{out}");
     assert!(!out.contains("12:00:01"), "{out}");
 }

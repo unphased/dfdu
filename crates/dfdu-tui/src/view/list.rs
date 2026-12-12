@@ -14,7 +14,9 @@ use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Scrollbar, ScrollbarOrientation, ScrollbarState};
 
-use super::columns::{self, CATEGORY_MAX, Col, ColSet, blank, cursor, gaps, left, right};
+use super::columns::{
+    self, CATEGORY_MAX, Col, ColSet, MTIME_TIME, blank, cursor, gaps, left, right,
+};
 use super::marks;
 use crate::app::App;
 use crate::format::{bar, count, human, percent, ratio, spinner};
@@ -203,7 +205,7 @@ fn header(app: &App, cols: &[(Col, u16)]) -> Line<'static> {
         spans.push(blank(gap));
         let title = match c {
             Col::Delta => growth::column_title(app),
-            Col::Mtime if app.session.sort.key == SortKey::Mtime => "modified (UTC)".into(),
+            Col::Mtime if w >= MTIME_TIME => "modified (UTC)".into(),
             c => c.title().to_owned(),
         };
         let title = if Span::raw(&title).width() > usize::from(w) {
@@ -300,7 +302,7 @@ fn entry_line(app: &App, row: &Row<'_>, cols: &[(Col, u16)]) -> Line<'static> {
             Col::Mtime => {
                 let time = (e.mtime > 0 && !e.pseudo).then(|| {
                     let day = dfdu_tree::day(e.mtime);
-                    if app.session.sort.key == SortKey::Mtime {
+                    if w >= MTIME_TIME {
                         let rem = e.mtime.rem_euclid(86_400);
                         format!(
                             "{day} {:02}:{:02}:{:02}",
