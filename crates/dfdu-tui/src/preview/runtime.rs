@@ -6,7 +6,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use crossbeam_channel::{Receiver, Sender, bounded, never};
 use ratatui::layout::Rect;
 
-use super::{PreviewState, Request, clip, fit, is_image, supported_terminal};
+use super::{PreviewState, Request, clip, fit, is_image, starts_on};
 use crate::app::App;
 use crate::app::views::{self, View};
 
@@ -14,19 +14,28 @@ use crate::app::views::{self, View};
 const IMAGE_ID: u32 = 0x6466_6475;
 pub(crate) const THREAD_NAME: &str = "dfdu-image-preview";
 
-pub(crate) fn enabled() -> bool {
-    io::stdout().is_terminal()
-        && supported_terminal(
-            std::env::var("TERM").ok().as_deref(),
-            std::env::var("TERM_PROGRAM").ok().as_deref(),
-            std::env::var_os("KITTY_WINDOW_ID").as_ref().map(|_| ""),
-            std::env::var("DFDU_IMAGE_PREVIEW").ok().as_deref(),
-        )
+/// Whether previews are on for this process: `DFDU_IMAGE_PREVIEW` at first, then `P`. Kept
+/// here so a browser reopened (go to a folder, another root) keeps the choice.
+pub(crate) fn wanted() -> bool {
+    static INIT: std::sync::Once = std::sync::Once::new();
+    INIT.call_once(|| {
+        let on = starts_on(std::env::var("DFDU_IMAGE_PREVIEW").ok().as_deref());
+        WANTED.store(on, std::sync::atomic::Ordering::Relaxed);
+    });
+    WANTED.load(std::sync::atomic::Ordering::Relaxed)
 }
+
+/// Records `P`'s choice for browsers opened later.
+pub(crate) fn set_wanted(on: bool) {
+    let _ = wanted();
+    WANTED.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+static WANTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 
 /// Also used by terminal restoration and the panic hook, before leaving the screen.
 pub(crate) fn delete_terminal_image() {
-    if enabled() {
+    if io::stdout().is_terminal() {
         let mut out = io::stdout().lock();
         let _ = out.write_all(&kitty_preview::delete_image(IMAGE_ID));
         let _ = out.flush();
@@ -35,7 +44,8 @@ pub(crate) fn delete_terminal_image() {
 
 /// Beside the selected row's rendered name. No remote paths are opened.
 pub(crate) fn request(app: &App, screen: Rect) -> Option<Request> {
-    if !app.session.outside.local
+    if !app.preview
+        || !app.session.outside.local
         || app.session.from_file.is_some()
         || views::current(app) != View::Files
         || app.areas.overlay.is_some()

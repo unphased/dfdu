@@ -98,8 +98,8 @@ Layout is deliberately simple for now.
 
 ### Part C: UI wiring (complete)
 
-The Files view (including tree mode) previews local, nonimported files in terminals detected
-as kitty graphics capable. `DFDU_IMAGE_PREVIEW=0` disables previews and `=1` forces them on.
+The Files view (including tree mode) previews local, nonimported files. Previews are on by default
+(terminal detection missed ssh sessions); `P` toggles them and `DFDU_IMAGE_PREVIEW=0` starts them off.
 Placement starts after the displayed name and notes, beside the selected row, and is at most
 30 by 12 cells, clipped to the screen. Other views, overlays and the debug panel hide it.
 Decode errors leave no image.

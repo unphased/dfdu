@@ -64,6 +64,8 @@ pub struct App {
     pub(crate) peer_background: crate::peer::Background,
     #[cfg(unix)]
     pub(crate) nav: crate::peer::nav::State,
+    /// Image previews beside the selected row: on unless `P` turned them off.
+    pub preview: bool,
     pub theme: Theme,
     /// The terminal's colour level, which a theme chosen in the palette is resolved for. It
     /// can differ from the theme's own level: `mono` resolves without colours on any terminal.
@@ -115,6 +117,7 @@ impl App {
             peer_background: crate::peer::Background::default(),
             #[cfg(unix)]
             nav: crate::peer::nav::State::default(),
+            preview: true,
             color_level: theme.level(),
             background: theme.background(),
             theme,
@@ -153,6 +156,7 @@ impl App {
         {
             app.peer.clone_from(&ui.peer);
         }
+        app.preview = crate::preview::runtime::wanted();
         let s = &mut app.session;
         s.home.clone_from(&ui.home);
         s.types = ui.types.clone();

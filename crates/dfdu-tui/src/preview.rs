@@ -66,23 +66,11 @@ pub fn fit(bounds: Rect, row: u16, image: (u32, u32), cell: (u16, u16)) -> Optio
     }
 }
 
-/// Recognizes kitty graphics terminals, with an explicit user override.
-pub fn supported_terminal(
-    term: Option<&str>,
-    term_program: Option<&str>,
-    kitty_window_id: Option<&str>,
-    override_value: Option<&str>,
-) -> bool {
-    match override_value {
-        Some("0") => false,
-        Some("1") => true,
-        _ => {
-            term.is_some_and(|term| term.contains("kitty") || term.contains("ghostty"))
-                // herdr hides the outer terminal but passes kitty graphics through.
-                || matches!(term_program, Some("ghostty" | "herdr"))
-                || kitty_window_id.is_some()
-        }
-    }
+/// Whether previews start on: in every terminal, since detection from the environment misses
+/// capable terminals over ssh, unless `DFDU_IMAGE_PREVIEW` is `0`. `P` turns them off where the
+/// terminal cannot show them.
+pub fn starts_on(override_value: Option<&str>) -> bool {
+    override_value != Some("0")
 }
 
 /// Checks the filename extension, not the contents.
@@ -171,7 +159,7 @@ mod tests {
 
     use ratatui::layout::Rect;
 
-    use super::{Action, PreviewState, Request, clip, is_image, supported_terminal};
+    use super::{Action, PreviewState, Request, clip, is_image, starts_on};
 
     #[test]
     fn fits_pixels_and_chooses_larger_side_with_downward_ties() {
@@ -213,23 +201,12 @@ mod tests {
     }
 
     #[test]
-    fn capability_recognizes_terminals_and_honors_overrides() {
-        for (term, program, kitty) in [
-            (Some("xterm-kitty"), None, None),
-            (Some("kitty-custom"), None, None),
-            (Some("xterm-ghostty"), None, None),
-            (Some("tmux-256color"), Some("ghostty"), None),
-            (Some("xterm-256color"), Some("herdr"), None),
-            (Some("screen"), None, Some("1")),
-            (None, None, Some("")),
-        ] {
-            assert!(supported_terminal(term, program, kitty, None));
-            assert!(!supported_terminal(term, program, kitty, Some("0")));
+    fn previews_start_on_unless_turned_off() {
+        // On everywhere, as over ssh: `P` turns it off where the terminal cannot.
+        for value in [None, Some("1"), Some("other")] {
+            assert!(starts_on(value));
         }
-        // On by default everywhere, as over ssh: `P` turns it off where the terminal cannot.
-        assert!(supported_terminal(Some("xterm-256color"), None, None, None));
-        assert!(supported_terminal(None, None, None, Some("1")));
-        assert!(supported_terminal(None, None, None, Some("other")));
+        assert!(!starts_on(Some("0")));
     }
 
     #[test]

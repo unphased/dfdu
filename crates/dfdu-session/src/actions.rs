@@ -34,6 +34,7 @@ pub enum Action {
     ToggleHidden,
     Columns,
     ItemsColumn,
+    TogglePreview,
     ToggleTree,
     ExpandChain,
     CycleFold,
@@ -317,6 +318,12 @@ pub const ACTIONS: &[ActionInfo] = &[
         Action::ItemsColumn,
         "#",
         "items column: show or hide",
+        Group::Display,
+    ),
+    row(
+        Action::TogglePreview,
+        "P",
+        "image preview: on or off",
         Group::Display,
     ),
     row(

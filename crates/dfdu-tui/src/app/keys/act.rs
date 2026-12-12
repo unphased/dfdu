@@ -62,6 +62,12 @@ fn front_end(app: &mut App, a: Action) -> Vec<Effect> {
             dfdu_session::stamps::fill(&mut app.session);
             app.session.status = Some(app.columns.describe_time());
         }
+        Action::TogglePreview => {
+            app.preview = !app.preview;
+            crate::preview::runtime::set_wanted(app.preview);
+            let state = if app.preview { "on" } else { "off" };
+            app.session.status = Some(format!("image preview: {state}"));
+        }
         Action::ItemsColumn => {
             app.columns = app.columns.toggle_items();
             app.session.status = Some(app.columns.describe_items().into());

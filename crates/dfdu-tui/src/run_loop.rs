@@ -7,7 +7,7 @@
 #[cfg(test)]
 mod tests;
 
-use std::io;
+use std::io::{self, IsTerminal};
 use std::time::{Duration, Instant};
 
 use crossbeam_channel::{Receiver, select};
@@ -117,7 +117,7 @@ where
     let mut session = Session::over(engine, app, jobs);
     let mut previews = Preview::new(
         io::stdout(),
-        preview::enabled() && ui.local && !ui.from_file,
+        io::stdout().is_terminal() && ui.local && !ui.from_file,
     )?;
     let result = run(
         terminal,
