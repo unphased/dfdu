@@ -103,11 +103,16 @@ mod tests {
                 ratatui::Terminal::new(ratatui::backend::TestBackend::new(100, 6)).unwrap();
             terminal.draw(|f| draw(f, app, f.area())).unwrap();
             let buffer = terminal.backend().buffer().clone();
-            buffer
+            // A near miss gets a thick bright yellow border all round.
+            let corner = &buffer[(0, 0)];
+            let loud = corner.symbol() == "┏" && corner.fg == ratatui::style::Color::LightYellow;
+            let text = buffer
                 .content
                 .iter()
                 .map(|c| c.symbol())
-                .collect::<String>()
+                .collect::<String>();
+            assert_eq!(loud, text.contains("NOT AN EXACT MATCH"), "{text}");
+            text
         };
         let path = "/backup/photo.arw";
         app.nav.size = Some(21);
@@ -774,18 +779,19 @@ pub(crate) fn draw(f: &mut ratatui::Frame, app: &crate::app::App, rect: ratatui:
         .chain(queue)
         .chain(dropped),
     );
-    let border = if s.best().is_some_and(|c| s.near_miss(&c.path)) {
-        theme.status_warn
-    } else {
-        ratatui::style::Style::default()
-    };
+    let mut block = ratatui::widgets::Block::bordered().title(title);
+    if s.best().is_some_and(|c| s.near_miss(&c.path)) {
+        block = block
+            .border_type(ratatui::widgets::BorderType::Thick)
+            .border_style(
+                ratatui::style::Style::new()
+                    .fg(ratatui::style::Color::LightYellow)
+                    .add_modifier(ratatui::style::Modifier::BOLD),
+            );
+    }
     f.render_widget(ratatui::widgets::Clear, rect);
     f.render_widget(
-        ratatui::widgets::Paragraph::new(lines.join("\n")).block(
-            ratatui::widgets::Block::bordered()
-                .border_style(border)
-                .title(title),
-        ),
+        ratatui::widgets::Paragraph::new(lines.join("\n")).block(block),
         rect,
     );
 }

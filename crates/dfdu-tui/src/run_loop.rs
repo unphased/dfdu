@@ -180,27 +180,13 @@ where
         if tick.changed || answered || input_dirty || motion_due {
             let drawing = Instant::now();
             let app = session.front_mut();
-            let area = terminal
-                .draw(|f| {
-                    view::draw(f, app, now);
-                    // A slave showing a near miss boxes the image too.
-                    #[cfg(unix)]
-                    if let Some(image) = preview::request(app, f.area())
-                        .filter(|r| app.nav.near_miss(&r.path().to_string_lossy()))
-                        .and_then(|r| previews.planned(&r))
-                    {
-                        crate::preview::frame(f.buffer_mut(), image, app.theme.status_warn);
-                    }
-                })?
-                .area;
+            let area = terminal.draw(|f| view::draw(f, app, now))?.area;
             // Graphics are outside ratatui's cell buffer and must follow its flush.
-            let placed = previews.placement();
             previews.after_draw(preview::request(session.front(), area))?;
             let read = session.read_cost();
             debug::frame_drawn(session.front_mut(), drawing.elapsed(), read);
             session.shown(now);
-            // A new placement moves the box drawn around it.
-            input_dirty = previews.placement() != placed;
+            input_dirty = false;
         }
         if session.front().quit {
             return Ok(None);

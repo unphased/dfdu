@@ -61,7 +61,8 @@ the master's selections in order rather than jumping to the latest: each shows i
 it settles, plus 50 ms, so a tranche sent with key repeat can be watched hit by hit. Both sides show
 the backlog as a gauge (`▕███░░░░░▏ 54 queued`); past 200 waiting, the oldest are dropped and
 counted. A slave whose best candidate is not the master's file says `NOT AN EXACT MATCH` in its
-Candidates title, and boxes the image preview in the warning colour.
+Candidates title, draws the dock with a thick bright yellow border, and shows no image preview
+for it.
 Press `r` to refresh or `m` for manual `ID`, `HOST ID` or `HOST:ID` entry.
 On a slave, `B` unbinds; on a master it opens the panel again. Escape closes the panel or prompt. The footer shows the local ID when unbound, or the role and
 partner's host/ID when bound. A second binder is refused. Connection errors appear first in

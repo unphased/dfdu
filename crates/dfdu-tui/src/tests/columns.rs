@@ -394,7 +394,10 @@ fn the_sort_column_overrides_c_without_changing_its_preference() {
     sort_to(&mut app, SortKey::Mtime, t0);
     app.key(press(KeyCode::Char('c')), t0);
     let out = render(&mut app, t0, 120, 12);
-    assert!(out.lines().nth(2).unwrap().contains("created (UTC)"), "{out}");
+    assert!(
+        out.lines().nth(2).unwrap().contains("created (UTC)"),
+        "{out}"
+    );
 }
 
 #[test]

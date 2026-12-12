@@ -60,6 +60,11 @@ pub(crate) fn request(app: &App, screen: Rect) -> Option<Request> {
     if is_dir || !is_image(&path) {
         return None;
     }
+    // A slave does not show an image known to differ from the master's.
+    #[cfg(unix)]
+    if app.nav.near_miss(&path.to_string_lossy()) {
+        return None;
+    }
     // Keep the selection alive even when the frame has no room for its placement.
     let (x, y) = app.areas.preview_anchor.unwrap_or_default();
     let area = clip(app.areas.preview_bounds, screen)
@@ -178,25 +183,6 @@ impl<W: Write> Preview<W> {
         {
             self.cached = decoded.upload;
         }
-    }
-
-    /// Where the image for `request` sits: only once it is uploaded for that same path.
-    pub(crate) fn planned(&self, request: &Request) -> Option<Rect> {
-        let current = self.state.current.as_ref()?;
-        if !self.uploaded || current.path != request.path {
-            return None;
-        }
-        fit(
-            request.area,
-            request.row,
-            self.dimensions?,
-            request.cell_pixels,
-        )
-    }
-
-    /// Where the image was last placed.
-    pub(crate) fn placement(&self) -> Option<Rect> {
-        self.placement
     }
 
     pub(crate) fn after_draw(&mut self, request: Option<Request>) -> io::Result<()> {
