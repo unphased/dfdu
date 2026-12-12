@@ -226,14 +226,10 @@ mod tests {
             assert!(supported_terminal(term, program, kitty, None));
             assert!(!supported_terminal(term, program, kitty, Some("0")));
         }
-        assert!(!supported_terminal(
-            Some("xterm-256color"),
-            None,
-            None,
-            None
-        ));
+        // On by default everywhere, as over ssh: `P` turns it off where the terminal cannot.
+        assert!(supported_terminal(Some("xterm-256color"), None, None, None));
         assert!(supported_terminal(None, None, None, Some("1")));
-        assert!(!supported_terminal(None, None, None, Some("other")));
+        assert!(supported_terminal(None, None, None, Some("other")));
     }
 
     #[test]

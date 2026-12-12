@@ -3,12 +3,13 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use crossbeam_channel::bounded;
+use ratatui::crossterm::event::KeyCode;
 use ratatui::layout::Rect;
 
 use super::*;
 use crate::app::Overlay;
 use crate::model::snapshot::{Snapshot, test_entry};
-use crate::tests::render_buffer;
+use crate::tests::{press, render_buffer};
 use crate::theme::Theme;
 
 const WAIT: Duration = Duration::from_secs(5);
@@ -505,6 +506,16 @@ fn only_local_nonimported_files_in_an_unobscured_files_view_get_a_request() {
     render_buffer(&mut app, now, 100, 30);
     assert!(request(&app, screen).is_none());
     app.overlay = Overlay::None;
+    render_buffer(&mut app, now, 100, 30);
+    // `P` turns previews off and on again.
+    app.key(press(KeyCode::Char('P')), now);
+    render_buffer(&mut app, now, 100, 30);
+    assert_eq!(app.session.status.as_deref(), Some("image preview: off"));
+    assert!(request(&app, screen).is_none());
+    app.key(press(KeyCode::Char('P')), now);
+    render_buffer(&mut app, now, 100, 30);
+    assert_eq!(app.session.status.as_deref(), Some("image preview: on"));
+    assert!(request(&app, screen).is_some());
     app.session.view = dfdu_session::view::View::Map;
     render_buffer(&mut app, now, 100, 30);
     assert!(request(&app, screen).is_none());
