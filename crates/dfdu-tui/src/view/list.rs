@@ -187,7 +187,7 @@ fn present(app: &App, visible: &[usize], changes: &[Option<RowNote>]) -> ColSet 
         time: app.columns.time.is_some(),
         sorted: match app.session.sort.key {
             SortKey::Items => Some(Col::Items),
-            SortKey::Mtime | SortKey::Ctime | SortKey::Atime => Some(Col::Time),
+            SortKey::Mtime | SortKey::Btime | SortKey::Ctime | SortKey::Atime => Some(Col::Time),
             SortKey::Size | SortKey::Name => None,
         },
         delta: changes.iter().any(Option::is_some),
@@ -202,6 +202,7 @@ fn present(app: &App, visible: &[usize], changes: &[Option<RowNote>]) -> ColSet 
 fn time_kind(app: &App) -> TimeKind {
     match app.session.sort.key {
         SortKey::Mtime => TimeKind::Modified,
+        SortKey::Btime => TimeKind::Created,
         SortKey::Ctime => TimeKind::Changed,
         SortKey::Atime => TimeKind::Accessed,
         SortKey::Size | SortKey::Name | SortKey::Items => {

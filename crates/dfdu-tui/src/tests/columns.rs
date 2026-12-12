@@ -182,8 +182,8 @@ fn c_cycles_the_time_column() {
     assert!(out.contains("items  modified (UTC)"), "{out}");
     assert!(out.contains("Δ 10-18"), "{out}");
     assert!(out.contains("2026-10-16 12:00:00"), "{out}");
-    // Changed, accessed, then none.
-    for _ in 0..3 {
+    // Created, changed, accessed, then none.
+    for _ in 0..4 {
         app.key(press(KeyCode::Char('c')), t0);
     }
     let out = render(&mut app, t0, 160, 12);
@@ -221,6 +221,7 @@ fn dated(t0: Instant) -> App {
         EntryData {
             mtime: BASELINE + 1,
             times: Times {
+                btime: BASELINE - 3600,
                 ctime: BASELINE + 60,
                 atime: BASELINE + 7200,
             },
@@ -231,6 +232,7 @@ fn dated(t0: Instant) -> App {
             items: 42,
             mtime: BASELINE,
             times: Times {
+                btime: BASELINE - 7200,
                 ctime: BASELINE + 3600,
                 atime: BASELINE + 120,
             },
@@ -311,6 +313,7 @@ fn c_shows_each_timestamp_in_turn() {
     let mut app = dated(t0);
     for (title, new, old) in [
         ("modified (UTC)", "12:00:01", "12:00:00"),
+        ("created (UTC)", "11:00:00", "10:00:00"),
         ("changed (UTC)", "12:01:00", "13:00:00"),
         ("accessed (UTC)", "14:00:00", "12:02:00"),
     ] {
@@ -334,6 +337,7 @@ fn sorting_by_a_looked_up_time_shows_it() {
     let mut app = dated(t0);
     app.key(press(KeyCode::Char('c')), t0);
     for (key, title, first) in [
+        (SortKey::Btime, "created (UTC)", "new.txt"),
         (SortKey::Ctime, "changed (UTC)", "old-dir/"),
         (SortKey::Atime, "accessed (UTC)", "new.txt"),
     ] {

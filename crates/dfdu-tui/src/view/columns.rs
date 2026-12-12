@@ -98,6 +98,7 @@ pub struct ColSet {
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
 pub enum TimeKind {
     Modified,
+    Created,
     Changed,
     Accessed,
 }
@@ -107,6 +108,7 @@ impl TimeKind {
     pub fn of(self, e: &crate::model::snapshot::EntryData) -> i64 {
         match self {
             TimeKind::Modified => e.mtime,
+            TimeKind::Created => 0,
             TimeKind::Changed => e.times.ctime,
             TimeKind::Accessed => e.times.atime,
         }
@@ -120,6 +122,7 @@ impl TimeKind {
     pub fn title(self) -> &'static str {
         match self {
             TimeKind::Modified => "modified",
+            TimeKind::Created => "created",
             TimeKind::Changed => "changed",
             TimeKind::Accessed => "accessed",
         }
@@ -158,7 +161,7 @@ impl Columns {
     pub fn next_time(self) -> Self {
         let time = match self.time {
             None => Some(TimeKind::Modified),
-            Some(TimeKind::Modified) => Some(TimeKind::Changed),
+            Some(TimeKind::Modified | TimeKind::Created) => Some(TimeKind::Changed),
             Some(TimeKind::Changed) => Some(TimeKind::Accessed),
             Some(TimeKind::Accessed) => None,
         };
@@ -497,14 +500,21 @@ mod tests {
         assert_eq!(c.toggle_items().toggle_items(), c);
         let mut seen = vec![c.time];
         let mut next = c;
-        for _ in 0..4 {
+        for _ in 0..5 {
             next = next.next_time();
             seen.push(next.time);
         }
-        use TimeKind::{Accessed, Changed, Modified};
+        use TimeKind::{Accessed, Changed, Created, Modified};
         assert_eq!(
             seen,
-            [None, Some(Modified), Some(Changed), Some(Accessed), None]
+            [
+                None,
+                Some(Modified),
+                Some(Created),
+                Some(Changed),
+                Some(Accessed),
+                None
+            ]
         );
     }
 }

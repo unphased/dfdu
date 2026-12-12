@@ -26,6 +26,8 @@ pub enum SortKey {
     Name,
     Items,
     Mtime,
+    /// The birth time, looked up when sorted ([`crate::stamps`]).
+    Btime,
     /// The inode's change time, looked up when sorted ([`crate::stamps`]).
     Ctime,
     /// The access time, looked up when sorted.
@@ -391,6 +393,7 @@ fn ranked(
             SortKey::Size => e.size,
             SortKey::Items => e.items,
             SortKey::Mtime => return e.mtime,
+            SortKey::Btime => return 0,
             SortKey::Ctime => return e.times.ctime,
             SortKey::Atime => return e.times.atime,
             SortKey::Name => return 0,

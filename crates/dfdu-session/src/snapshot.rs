@@ -175,11 +175,13 @@ pub fn tag_of(m: &Model, dir: Option<(Ix, dfdu_tree::Class)>, c: Ix) -> Option<T
     })
 }
 
-/// The changed and accessed times of a row, seconds since the Unix epoch, 0 when not known.
+/// The created, changed and accessed times of a row, seconds since the Unix epoch, 0 when not known.
 /// The scan records only the modified time; these are looked up on this machine when shown or
 /// sorted ([`crate::stamps`]).
 #[derive(Copy, Clone, Debug, Default, Eq, PartialEq)]
 pub struct Times {
+    /// Birth time, where the filesystem records it.
+    pub btime: i64,
     pub ctime: i64,
     pub atime: i64,
 }

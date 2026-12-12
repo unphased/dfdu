@@ -53,6 +53,7 @@ fn sort_flag(app: &App) -> Flag {
         SortKey::Name => "name",
         SortKey::Items => "items",
         SortKey::Mtime => "mtime",
+        SortKey::Btime => "btime",
         SortKey::Ctime => "ctime",
         SortKey::Atime => "atime",
     };

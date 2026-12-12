@@ -27,7 +27,7 @@ pub struct Stamps {
 /// Fills in the times of the rows, when the time column or the sort asks for them and the scan
 /// is of this machine: the cached ones, and the others read now.
 pub fn fill(s: &mut SessionState) {
-    let sorted = matches!(s.sort.key, SortKey::Ctime | SortKey::Atime);
+    let sorted = matches!(s.sort.key, SortKey::Btime | SortKey::Ctime | SortKey::Atime);
     if !(s.stamps.want || sorted) || !s.outside.local || s.from_file.is_some() {
         return;
     }
@@ -65,6 +65,7 @@ fn read(path: &Path) -> Times {
     {
         use std::os::unix::fs::MetadataExt;
         Times {
+            btime: 0,
             ctime: m.ctime().max(0),
             atime: m.atime().max(0),
         }
@@ -77,6 +78,7 @@ fn read(path: &Path) -> Times {
                 .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(0))
         };
         Times {
+            btime: 0,
             ctime: 0,
             atime: secs(m.accessed()),
         }

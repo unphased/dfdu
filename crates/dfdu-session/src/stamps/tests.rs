@@ -23,6 +23,10 @@ fn on_disk(dir: &tempfile::TempDir, name: &str) -> Times {
     use std::os::unix::fs::MetadataExt;
     let m = std::fs::symlink_metadata(dir.path().join(name)).unwrap();
     Times {
+        btime: m.created().map_or(0, |t| {
+            t.duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| i64::try_from(d.as_secs()).unwrap())
+        }),
         ctime: m.ctime(),
         atime: m.atime(),
     }
@@ -47,7 +51,7 @@ fn a_time_column_that_asks_fills_in_the_rows() {
 fn sorting_by_a_looked_up_time_fills_in_the_rows() {
     let dir = tempfile::tempdir().unwrap();
     let mut s = local(&dir);
-    for key in [SortKey::Ctime, SortKey::Atime] {
+    for key in [SortKey::Btime, SortKey::Ctime, SortKey::Atime] {
         s.sort = SortSpec::for_key(key);
         fill(&mut s);
         assert_eq!(s.snap.entries[1].times, on_disk(&dir, "b"), "{key:?}");
@@ -68,10 +72,12 @@ fn a_scan_of_another_machine_has_nothing_to_look_up() {
 fn rows_sort_by_changed_and_accessed_times() {
     let mut s = browser(vec![test_entry(0, "old", 2), test_entry(1, "new", 1)]);
     s.snap.entries[0].times = Times {
+        btime: 40,
         ctime: 10,
         atime: 30,
     };
     s.snap.entries[1].times = Times {
+        btime: 1,
         ctime: 20,
         atime: 5,
     };
@@ -83,4 +89,5 @@ fn rows_sort_by_changed_and_accessed_times() {
     };
     assert_eq!(first(&mut s, SortKey::Ctime), b"new");
     assert_eq!(first(&mut s, SortKey::Atime), b"old");
+    assert_eq!(first(&mut s, SortKey::Btime), b"old");
 }
