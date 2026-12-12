@@ -180,7 +180,7 @@ Each phase starts with failing tests in their own commit, then green commits at 
    handshake and reversed navigation. Live Mac `/tmp` ↔ NAS `/tank-mini` check passed:
    Mac master → NAS slave, then Mac slave ← NAS master. Help and footer show `W`.
 
-## Phase 6: one master, many slaves
+## Phase 6: one master, many slaves (complete)
 
 You navigate on the master, and every bound slave searches its own tree at the same time. The
 master lists where each slave found the file, for when you don't know which machine has it.
@@ -207,7 +207,7 @@ flowchart LR
   each slave for the current `seq`.
 - **Master UI.** The one-line verdict in the footer becomes a dock with one row per slave:
   host, mark, number of candidates, best path. Matches (✓) sort first.
-- **Keys.** On a master, `B` opens the peers panel to add another slave. Bound instances are
+- **Keys.** On a master, `B` opens the peers panel to add another slave; it stays open after each Enter, and `u` unbinds all. Bound instances are
   marked `●`, and Enter on one unbinds only that slave. On a slave, `B` unbinds as before.
   `W` swaps only with exactly one slave; with more, the status line says so.
 
