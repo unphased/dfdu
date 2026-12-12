@@ -10,6 +10,7 @@ use crate::app::views::{self, View};
 use crate::app::{App, Effect, Overlay};
 use crate::features::{debug, details, selected_path, treemap};
 use crate::overlay::{goto, help, mark_pattern, palette, type_filter};
+use crate::view::columns::TimeKind;
 
 /// Carries out `a` on the list (no overlay open), at the time of the input that asked for it,
 /// and returns the effects for the run loop. In a read-only browser an action that deletes
@@ -57,6 +58,8 @@ fn front_end(app: &mut App, a: Action) -> Vec<Effect> {
         Action::Quit => app.quit = true,
         Action::Columns => {
             app.columns = app.columns.next_time();
+            app.session.stamps.want = app.columns.time.is_some_and(TimeKind::looked_up);
+            dfdu_session::stamps::fill(&mut app.session);
             app.session.status = Some(app.columns.describe_time());
         }
         Action::ItemsColumn => {

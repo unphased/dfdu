@@ -24,11 +24,11 @@ expression: frame
   ┃ N                previous exact filter match           palette)                              ┃
   ┃                                                 :      invert the marks in this directory,   ┃
   ┃ Sort                                                   as * does in the marks pane (in the   ┃
-  ┃ s  next sort: size, name, items, modified              palette)                              ┃
-  ┃ S  previous sort                                y      copy the selected path (through the   ┃
-  ┃ R  reverse the sort                                    terminal, OSC 52)                     ┃
-  ┃ :  sort by size (again: reverse) (in the        o      open in the file manager (a file: its ┃
-  ┃    palette)                                            folder)                               ┃
-  ┃ :  sort by name (again: reverse) (in the        d      move to Trash                         ┃
+  ┃ s  next sort: size, name, items, mtime,                palette)                              ┃
+  ┃    ctime, atime                                 y      copy the selected path (through the   ┃
+  ┃ S  previous sort                                       terminal, OSC 52)                     ┃
+  ┃ R  reverse the sort                             o      open in the file manager (a file: its ┃
+  ┃ :  sort by size (again: reverse) (in the               folder)                               ┃
+  ┃    palette)                                     d      move to Trash                         ┃
   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ↓ more ┛
  ↑↓ scroll  PgUp PgDn page  / search  Esc close

@@ -21,7 +21,7 @@ expression: frame
             │ previous exact filter match                                  navigate  N │
             │ bind / unbind peer (TARGET)                                    global  B │
             │ swap peer roles (master only)                                  global  W │
-            │ next sort: size, name, items, modified                           sort  s │
+            │ next sort: size, name, items, mtime, ctime, atime                sort  s │
             │ previous sort                                                    sort  S │
             │ reverse the sort                                                 sort  R │
             │ sort by size (again: reverse)                                       sort │
@@ -44,7 +44,7 @@ expression: frame
             │ toggle apparent size / disk usage                             display  a │
             │ toggle disk usage like du (shared data once per file)         display  u │
             │ hide or show hidden files                                     display  e │
-            │ time column: none, then modified                              display  c │
+            │ time column: none, modified, changed, accessed                display  c │
             │ items column: show or hide                                    display  # │
             │ tree mode: expand directories in place                        display  T │
             │ tree mode: expand the largest, level by level                 display  * │

@@ -20,8 +20,8 @@ pub enum Col {
     /// The share of the directory's total.
     Share,
     Items,
-    /// The modification date.
-    Mtime,
+    /// A timestamp: modified, changed or accessed ([`TimeKind`]).
+    Time,
     /// The change in size since the last recorded scan.
     Delta,
     /// `↔`: some of its data is also used outside the scan.
@@ -49,7 +49,7 @@ impl Col {
             Col::Size => "size",
             Col::Share => "share",
             Col::Items => "items",
-            Col::Mtime => "modified",
+            Col::Time => "time",
             // With the baseline date added by the list.
             Col::Delta => "Δ",
             Col::Shared => "↔",
@@ -83,7 +83,7 @@ const DELTA: u16 = 10;
 #[derive(Copy, Clone, Debug, Default, Eq, PartialEq)]
 pub struct ColSet {
     pub items: bool,
-    pub mtime: bool,
+    pub time: bool,
     /// The optional column required by the active sort, regardless of `c`.
     pub sorted: Option<Col>,
     /// Some row changed noticeably since the last recorded scan.
@@ -103,6 +103,20 @@ pub enum TimeKind {
 }
 
 impl TimeKind {
+    /// The timestamp of `e` this kind shows; 0 when not known.
+    pub fn of(self, e: &crate::model::snapshot::EntryData) -> i64 {
+        match self {
+            TimeKind::Modified => e.mtime,
+            TimeKind::Changed => e.times.ctime,
+            TimeKind::Accessed => e.times.atime,
+        }
+    }
+
+    /// Whether it is looked up on this machine rather than recorded by the scan.
+    pub fn looked_up(self) -> bool {
+        self != TimeKind::Modified
+    }
+
     pub fn title(self) -> &'static str {
         match self {
             TimeKind::Modified => "modified",
@@ -144,7 +158,9 @@ impl Columns {
     pub fn next_time(self) -> Self {
         let time = match self.time {
             None => Some(TimeKind::Modified),
-            Some(_) => None,
+            Some(TimeKind::Modified) => Some(TimeKind::Changed),
+            Some(TimeKind::Changed) => Some(TimeKind::Accessed),
+            Some(TimeKind::Accessed) => None,
         };
         Columns { time, ..self }
     }
@@ -185,7 +201,7 @@ const STEPS: [(Step, Goal); 10] = [
     (Step::Drop(Col::Category), Goal::Min),
     // The date outlasts the bar.
     (Step::Bar(BAR_STEPS[4]), Goal::Min),
-    (Step::Drop(Col::Mtime), Goal::Min),
+    (Step::Drop(Col::Time), Goal::Min),
     (Step::Drop(Col::Shared), Goal::Min),
 ];
 
@@ -205,7 +221,7 @@ pub fn layout(width: u16, present: ColSet) -> Vec<(Col, u16)> {
         (Col::Bar, BAR_STEPS[0]),
         (Col::Share, SHARE),
         (Col::Items, ITEMS),
-        (Col::Mtime, MTIME_TIME),
+        (Col::Time, MTIME_TIME),
         (Col::Delta, DELTA),
         (Col::Shared, 1),
         (Col::Category, present.category.min(CATEGORY_MAX)),
@@ -213,7 +229,7 @@ pub fn layout(width: u16, present: ColSet) -> Vec<(Col, u16)> {
     .into_iter()
     .filter(|&(c, w)| match c {
         Col::Items => present.items || present.sorted == Some(Col::Items),
-        Col::Mtime => present.mtime || present.sorted == Some(Col::Mtime),
+        Col::Time => present.time || present.sorted == Some(Col::Time),
         Col::Delta => present.delta,
         Col::Shared => present.shared,
         Col::Category => w > 0,
@@ -231,9 +247,9 @@ pub fn layout(width: u16, present: ColSet) -> Vec<(Col, u16)> {
         }
         match step {
             Step::Drop(c) => cols.retain(|&(col, _)| col != c || Some(col) == present.sorted),
-            Step::DateOnly if present.sorted != Some(Col::Mtime) => {
+            Step::DateOnly if present.sorted != Some(Col::Time) => {
                 for col in &mut cols {
-                    if col.0 == Col::Mtime {
+                    if col.0 == Col::Time {
                         col.1 = MTIME;
                     }
                 }
@@ -321,7 +337,7 @@ mod tests {
     fn all(category: u16) -> ColSet {
         ColSet {
             items: true,
-            mtime: false,
+            time: false,
             sorted: None,
             delta: true,
             shared: true,
@@ -410,25 +426,25 @@ mod tests {
     fn columns_without_anything_to_show_take_no_room() {
         let bare = ColSet::default();
         assert_eq!(shown(120, bare), "Gutter2 Size10 Bar24 Share6 Name72");
-        let mtime = ColSet {
-            mtime: true,
+        let time = ColSet {
+            time: true,
             ..all(0)
         };
         // The date the user asked for, with its time, stays longer than the change and the
         // items.
         assert_eq!(
-            shown(120, mtime),
-            "Gutter2 Size10 Bar16 Share6 Mtime19 Shared1 Name57"
+            shown(120, time),
+            "Gutter2 Size10 Bar16 Share6 Time19 Shared1 Name57"
         );
         assert_eq!(
-            shown(80, mtime),
-            "Gutter2 Size10 Bar6 Share6 Mtime10 Shared1 Name36"
+            shown(80, time),
+            "Gutter2 Size10 Bar6 Share6 Time10 Shared1 Name36"
         );
     }
 
     #[test]
     fn the_active_sort_column_takes_priority_over_bars_and_share() {
-        for sorted in [Col::Items, Col::Mtime] {
+        for sorted in [Col::Items, Col::Time] {
             for width in 40..160 {
                 let present = ColSet {
                     sorted: Some(sorted),
@@ -445,32 +461,32 @@ mod tests {
             shown(
                 48,
                 ColSet {
-                    sorted: Some(Col::Mtime),
+                    sorted: Some(Col::Time),
                     ..ColSet::default()
                 }
             ),
-            "Gutter2 Size10 Mtime19 Name13"
+            "Gutter2 Size10 Time19 Name13"
         );
     }
 
     #[test]
     fn a_requested_date_shows_the_time_until_room_runs_out() {
-        let mtime = ColSet {
-            mtime: true,
+        let time = ColSet {
+            time: true,
             ..ColSet::default()
         };
         assert_eq!(
-            shown(120, mtime),
-            "Gutter2 Size10 Bar24 Share6 Mtime19 Name51"
+            shown(120, time),
+            "Gutter2 Size10 Bar24 Share6 Time19 Name51"
         );
         // Narrower, the time goes before the date does.
-        assert_eq!(shown(64, mtime), "Gutter2 Size10 Share6 Mtime10 Name30");
+        assert_eq!(shown(64, time), "Gutter2 Size10 Share6 Time10 Name30");
         // The sorted date keeps its time, before the share.
         let sorted = ColSet {
-            sorted: Some(Col::Mtime),
-            ..mtime
+            sorted: Some(Col::Time),
+            ..time
         };
-        assert_eq!(shown(64, sorted), "Gutter2 Size10 Mtime19 Name29");
+        assert_eq!(shown(64, sorted), "Gutter2 Size10 Time19 Name29");
     }
 
     #[test]

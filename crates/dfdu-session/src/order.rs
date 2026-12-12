@@ -40,7 +40,14 @@ pub struct SortSpec {
 
 impl SortKey {
     /// The keys in the order the next-sort key steps through them.
-    pub const CYCLE: [SortKey; 4] = [SortKey::Size, SortKey::Name, SortKey::Items, SortKey::Mtime];
+    pub const CYCLE: [SortKey; 6] = [
+        SortKey::Size,
+        SortKey::Name,
+        SortKey::Items,
+        SortKey::Mtime,
+        SortKey::Ctime,
+        SortKey::Atime,
+    ];
 
     /// The key `step` places after this one in [`SortKey::CYCLE`], wrapping at the ends.
     #[must_use]
@@ -384,7 +391,8 @@ fn ranked(
             SortKey::Size => e.size,
             SortKey::Items => e.items,
             SortKey::Mtime => return e.mtime,
-            SortKey::Ctime | SortKey::Atime => return 0,
+            SortKey::Ctime => return e.times.ctime,
+            SortKey::Atime => return e.times.atime,
             SortKey::Name => return 0,
         };
         if quantise {

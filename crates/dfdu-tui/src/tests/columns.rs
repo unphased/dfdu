@@ -171,7 +171,8 @@ fn list_columns_at_48() {
     insta::assert_snapshot!("list_48", render(&mut dev(t0), t0, 48, 16));
 }
 
-/// `c` adds the time column and takes it away again, leaving the items and the changes.
+/// `c` adds the time column and, after the other timestamps, takes it away again, leaving the
+/// items and the changes.
 #[test]
 fn c_cycles_the_time_column() {
     let t0 = Instant::now();
@@ -181,7 +182,10 @@ fn c_cycles_the_time_column() {
     assert!(out.contains("items  modified (UTC)"), "{out}");
     assert!(out.contains("Δ 10-18"), "{out}");
     assert!(out.contains("2026-10-16 12:00:00"), "{out}");
-    app.key(press(KeyCode::Char('c')), t0);
+    // Changed, accessed, then none.
+    for _ in 0..3 {
+        app.key(press(KeyCode::Char('c')), t0);
+    }
     let out = render(&mut app, t0, 160, 12);
     assert!(out.contains("time column: none"), "{out}");
     let names = out.lines().nth(2).expect("column names");

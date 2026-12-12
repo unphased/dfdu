@@ -230,6 +230,7 @@ impl SessionState {
             // The entries and the order are those of the last frame: nothing below changes.
             return Reordered::default();
         };
+        crate::stamps::fill(self);
         self.filter.prepare(&self.snap, replaced);
         let entries = &self.snap.entries;
         let (hide, filter) = (self.hide_hidden, &self.filter);

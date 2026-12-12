@@ -192,7 +192,7 @@ pub const ACTIONS: &[ActionInfo] = &[
     row(
         Action::SortNext,
         "s",
-        "next sort: size, name, items, modified",
+        "next sort: size, name, items, mtime, ctime, atime",
         Group::Sort,
     ),
     row(Action::SortPrev, "S", "previous sort", Group::Sort),
@@ -310,7 +310,7 @@ pub const ACTIONS: &[ActionInfo] = &[
     row(
         Action::Columns,
         "c",
-        "time column: none, then modified",
+        "time column: none, modified, changed, accessed",
         Group::Display,
     ),
     row(

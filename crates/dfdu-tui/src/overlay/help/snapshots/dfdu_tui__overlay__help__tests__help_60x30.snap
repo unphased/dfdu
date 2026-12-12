@@ -23,7 +23,7 @@ expression: frame
   ┃ N                previous exact filter match         ┃
   ┃                                                      ┃
   ┃ Sort                                                 ┃
-  ┃ s  next sort: size, name, items, modified            ┃
+  ┃ s  next sort: size, name, items, mtime, ctime, atime ┃
   ┃ S  previous sort                                     ┃
   ┃ R  reverse the sort                                  ┃
   ┃ :  sort by size (again: reverse) (in the palette)    ┃

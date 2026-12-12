@@ -15,7 +15,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Scrollbar, ScrollbarOrientation, ScrollbarState};
 
 use super::columns::{
-    self, CATEGORY_MAX, Col, ColSet, MTIME_TIME, blank, cursor, gaps, left, right,
+    self, CATEGORY_MAX, Col, ColSet, MTIME_TIME, TimeKind, blank, cursor, gaps, left, right,
 };
 use super::marks;
 use crate::app::App;
@@ -184,10 +184,10 @@ fn present(app: &App, visible: &[usize], changes: &[Option<RowNote>]) -> ColSet 
     });
     ColSet {
         items: app.columns.items,
-        mtime: app.columns.time.is_some(),
+        time: app.columns.time.is_some(),
         sorted: match app.session.sort.key {
             SortKey::Items => Some(Col::Items),
-            SortKey::Mtime | SortKey::Ctime | SortKey::Atime => Some(Col::Mtime),
+            SortKey::Mtime | SortKey::Ctime | SortKey::Atime => Some(Col::Time),
             SortKey::Size | SortKey::Name => None,
         },
         delta: changes.iter().any(Option::is_some),
@@ -198,6 +198,18 @@ fn present(app: &App, visible: &[usize], changes: &[Option<RowNote>]) -> ColSet 
     }
 }
 
+/// The timestamp the time column shows: the one sorted by, else the one `c` asked for.
+fn time_kind(app: &App) -> TimeKind {
+    match app.session.sort.key {
+        SortKey::Mtime => TimeKind::Modified,
+        SortKey::Ctime => TimeKind::Changed,
+        SortKey::Atime => TimeKind::Accessed,
+        SortKey::Size | SortKey::Name | SortKey::Items => {
+            app.columns.time.unwrap_or(TimeKind::Modified)
+        }
+    }
+}
+
 /// The dim line above the rows that names the columns.
 fn header(app: &App, cols: &[(Col, u16)]) -> Line<'static> {
     let mut spans = Vec::new();
@@ -205,7 +217,8 @@ fn header(app: &App, cols: &[(Col, u16)]) -> Line<'static> {
         spans.push(blank(gap));
         let title = match c {
             Col::Delta => growth::column_title(app),
-            Col::Mtime if w >= MTIME_TIME => "modified (UTC)".into(),
+            Col::Time if w >= MTIME_TIME => format!("{} (UTC)", time_kind(app).title()),
+            Col::Time => time_kind(app).title().into(),
             c => c.title().to_owned(),
         };
         let title = if Span::raw(&title).width() > usize::from(w) {
@@ -299,11 +312,12 @@ fn entry_line(app: &App, row: &Row<'_>, cols: &[(Col, u16)]) -> Line<'static> {
                 spans.push(right(String::new(), w, t.fg_dim));
             }
             Col::Items => spans.push(right(count(e.items), w, t.fg_dim)),
-            Col::Mtime => {
-                let time = (e.mtime > 0 && !e.pseudo).then(|| {
-                    let day = dfdu_tree::day(e.mtime);
+            Col::Time => {
+                let stamp = time_kind(app).of(e);
+                let time = (stamp > 0 && !e.pseudo).then(|| {
+                    let day = dfdu_tree::day(stamp);
                     if w >= MTIME_TIME {
-                        let rem = e.mtime.rem_euclid(86_400);
+                        let rem = stamp.rem_euclid(86_400);
                         format!(
                             "{day} {:02}:{:02}:{:02}",
                             rem / 3600,
