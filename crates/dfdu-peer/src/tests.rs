@@ -587,3 +587,50 @@ fn swap_handshake_ignores_wrong_role_and_duplicate_frames() {
         r#"{"swap_ok":{}}"#
     );
 }
+
+/// Waits until `peer` has `role`.
+fn wait_role(peer: &Peer, role: Role) {
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while peer.status().role != role {
+        assert!(Instant::now() < deadline, "{:?} != {role:?}", peer.status());
+        thread::sleep(Duration::from_millis(5));
+    }
+}
+
+/// The next nav event `peer` receives, skipping status changes.
+fn next_nav(peer: &Peer) -> Nav {
+    loop {
+        match peer.events().recv_timeout(Duration::from_secs(5)).unwrap() {
+            Event::Nav(nav) => return nav,
+            Event::Error(e) => panic!("{e}"),
+            _ => {}
+        }
+    }
+}
+
+#[test]
+fn one_master_drives_several_slaves() {
+    let dir = dir();
+    let master = Peer::start_in(dir.clone(), vec![]).unwrap();
+    let nas = Peer::start_in(dir.clone(), vec![]).unwrap();
+    let imac = Peer::start_in(dir.clone(), vec![]).unwrap();
+    master.bind(nas.id(), DEFAULT_REMOTE_BIN).unwrap();
+    wait_role(&nas, Role::Slave);
+    master.bind(imac.id(), DEFAULT_REMOTE_BIN).unwrap();
+    wait_role(&imac, Role::Slave);
+    wait_role(&master, Role::Master);
+    // Swapping is one to one.
+    assert!(master.swap().is_err());
+    master.send_nav(nav(1)).unwrap();
+    assert_eq!(next_nav(&nas).seq, 1);
+    assert_eq!(next_nav(&imac).seq, 1);
+    // One slave leaving keeps the other.
+    drop(nas);
+    thread::sleep(Duration::from_millis(100));
+    assert_eq!(master.status().role, Role::Master);
+    master.send_nav(nav(2)).unwrap();
+    assert_eq!(next_nav(&imac).seq, 2);
+    drop(master);
+    drop(imac);
+    fs::remove_dir_all(dir).unwrap();
+}
