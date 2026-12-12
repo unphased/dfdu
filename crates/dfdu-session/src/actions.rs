@@ -310,12 +310,12 @@ pub const ACTIONS: &[ActionInfo] = &[
     row(
         Action::Columns,
         "c",
-        "list columns: items, then items and modified, then neither",
+        "time column: none, then modified",
         Group::Display,
     ),
     row(
         Action::ItemsColumn,
-        "",
+        "#",
         "items column: show or hide",
         Group::Display,
     ),

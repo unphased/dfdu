@@ -183,14 +183,14 @@ fn present(app: &App, visible: &[usize], changes: &[Option<RowNote>]) -> ColSet 
             .unwrap_or(0)
     });
     ColSet {
-        items: app.columns.items(),
-        mtime: app.columns.mtime(),
+        items: app.columns.items,
+        mtime: app.columns.time.is_some(),
         sorted: match app.session.sort.key {
             SortKey::Items => Some(Col::Items),
             SortKey::Mtime => Some(Col::Mtime),
             SortKey::Size | SortKey::Name => None,
         },
-        delta: app.columns.delta() && changes.iter().any(Option::is_some),
+        delta: changes.iter().any(Option::is_some),
         shared: entries().any(|e| e.shared_out > 0),
         category: u16::try_from(category)
             .unwrap_or(CATEGORY_MAX)

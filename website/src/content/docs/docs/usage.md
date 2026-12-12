@@ -37,7 +37,7 @@ In Files, `/` filters names fuzzily. With a filter kept, `n` and `N` jump to the
 
 Sorting automatically shows the relevant values: the items sort keeps the item-count column visible, and the modified sort shows each entry's modified timestamp through seconds, labelled UTC. A folder's modified timestamp is its own filesystem timestamp, not the newest timestamp of its contents. Entries without a timestamp have a blank cell.
 
-`c` cycles the optional columns: items and size changes, then those plus modified timestamps (UTC, through seconds), then neither. When the window is too narrow for the time, the modified column shows the date alone; the date outlasts the bar, the item count and the size changes. The active sort column stays visible regardless of this choice. Switching sorts restores your column choice. In narrow windows, bars and other optional columns give way before the active sort column.
+`c` cycles the time column: none, then modified timestamps (UTC, through seconds). `#` shows or hides the item count. The change in size since the last recorded scan shows whenever something changed. When the window is too narrow for the time, the time column shows the date alone; the date outlasts the bar, the item count and the size changes. The active sort column stays visible regardless of these choices, and switching sorts restores them. In narrow windows, bars and other optional columns give way before the active sort column.
 
 Unreadable entries are marked `!` with the reason. Press `!` to list them all.
 

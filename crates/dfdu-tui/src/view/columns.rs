@@ -94,49 +94,69 @@ pub struct ColSet {
     pub category: u16,
 }
 
-/// Which optional columns the user asked for with `c`, as ncdu's `c` and `m` do.
-#[derive(Copy, Clone, Debug, Default, Eq, PartialEq)]
-pub enum Columns {
-    /// Items and the change since the last scan, as the width allows.
-    #[default]
-    Items,
-    /// Items, the modification date and the change since the last scan.
-    ItemsMtime,
-    /// Neither: size, bar, share and name.
-    None,
+/// Which timestamp the time column shows.
+#[derive(Copy, Clone, Debug, Eq, PartialEq)]
+pub enum TimeKind {
+    Modified,
+}
+
+impl TimeKind {
+    pub fn title(self) -> &'static str {
+        match self {
+            TimeKind::Modified => "modified",
+        }
+    }
+}
+
+/// The optional columns the user asked for: the item count with `#`, the time column with `c`.
+/// The change since the last scan shows whenever something changed.
+#[derive(Copy, Clone, Debug, Eq, PartialEq)]
+pub struct Columns {
+    pub items: bool,
+    pub time: Option<TimeKind>,
+}
+
+impl Default for Columns {
+    fn default() -> Self {
+        Columns {
+            items: true,
+            time: None,
+        }
+    }
 }
 
 impl Columns {
-    /// The next choice of `c`.
+    /// After `#`.
     #[must_use]
-    pub fn next(self) -> Self {
-        match self {
-            Columns::Items => Columns::ItemsMtime,
-            Columns::ItemsMtime => Columns::None,
-            Columns::None => Columns::Items,
+    pub fn toggle_items(self) -> Self {
+        Columns {
+            items: !self.items,
+            ..self
+        }
+    }
+
+    /// After `c`: no time column, then each timestamp in turn.
+    #[must_use]
+    pub fn next_time(self) -> Self {
+        let time = match self.time {
+            None => Some(TimeKind::Modified),
+            Some(TimeKind::Modified) => None,
+        };
+        Columns { time, ..self }
+    }
+
+    /// The status line after `#`.
+    pub fn describe_items(self) -> &'static str {
+        if self.items {
+            "items column: shown"
+        } else {
+            "items column: hidden"
         }
     }
 
     /// The status line after `c`.
-    pub fn describe(self) -> &'static str {
-        match self {
-            Columns::Items => "columns: items and change since the last scan",
-            Columns::ItemsMtime => "columns: items, modified and change since the last scan",
-            Columns::None => "columns: size and share only",
-        }
-    }
-
-    pub fn items(self) -> bool {
-        self != Columns::None
-    }
-
-    pub fn mtime(self) -> bool {
-        self == Columns::ItemsMtime
-    }
-
-    /// The change since the last recorded scan, when there is one.
-    pub fn delta(self) -> bool {
-        self != Columns::None
+    pub fn describe_time(self) -> String {
+        format!("time column: {}", self.time.map_or("none", TimeKind::title))
     }
 }
 
@@ -450,13 +470,12 @@ mod tests {
     }
 
     #[test]
-    fn c_cycles_the_optional_columns() {
-        let mut c = Columns::default();
-        assert!(c.items() && !c.mtime() && c.delta());
-        c = c.next();
-        assert!(c.items() && c.mtime() && c.delta());
-        c = c.next();
-        assert!(!c.items() && !c.mtime() && !c.delta());
-        assert_eq!(c.next(), Columns::default());
+    fn hash_toggles_items_and_c_cycles_the_time_column() {
+        let c = Columns::default();
+        assert!(c.items && c.time.is_none());
+        assert!(!c.toggle_items().items);
+        assert_eq!(c.toggle_items().toggle_items(), c);
+        assert_eq!(c.next_time().time, Some(TimeKind::Modified));
+        assert_eq!(c.next_time().next_time(), c);
     }
 }

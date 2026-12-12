@@ -56,10 +56,13 @@ fn front_end(app: &mut App, a: Action) -> Vec<Effect> {
     match a {
         Action::Quit => app.quit = true,
         Action::Columns => {
-            app.columns = app.columns.next();
-            app.session.status = Some(app.columns.describe().into());
+            app.columns = app.columns.next_time();
+            app.session.status = Some(app.columns.describe_time());
         }
-        Action::ItemsColumn => {}
+        Action::ItemsColumn => {
+            app.columns = app.columns.toggle_items();
+            app.session.status = Some(app.columns.describe_items().into());
+        }
         Action::NextMatch | Action::PrevMatch if views::current(app) == View::Files => {
             app.jump_match(a == Action::PrevMatch);
         }

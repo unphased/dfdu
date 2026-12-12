@@ -296,8 +296,7 @@ fn a_modified_column_from_c_shows_the_time() {
 fn the_sort_column_overrides_c_without_changing_its_preference() {
     let t0 = Instant::now();
     let mut app = dated(t0);
-    app.key(press(KeyCode::Char('c')), t0);
-    app.key(press(KeyCode::Char('c')), t0);
+    app.key(press(KeyCode::Char('#')), t0);
     let preference = app.columns;
     for (key, title) in [
         (SortKey::Mtime, "modified (UTC)"),
