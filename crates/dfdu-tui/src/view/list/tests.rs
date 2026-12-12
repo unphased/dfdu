@@ -144,7 +144,7 @@ fn ghost_rows_are_struck_through_and_cannot_be_opened_or_deleted() {
         );
     }
     // A re-sort drops the ghost.
-    app.key(press(KeyCode::Char('S')), t0);
+    app.key(press(KeyCode::Char('=')), t0);
     app.reorder(t0);
     assert_eq!(app.session.list.rows.len(), 1);
 }

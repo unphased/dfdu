@@ -21,7 +21,7 @@ Keys follow ncdu. Press `?` in the app for the full list.
 | Key | Action | Key | Action |
 | --- | --- | --- | --- |
 | `↑↓←→` / `hjkl` | Move, open, go back | `1` `2` | List, treemap |
-| `s` `A` `C` `M` | Sort by size, name, count, date | `3` | Cleanup |
+| `s` `S` `R` | Next sort, previous sort, reverse | `3` | Cleanup |
 | `T` | Tree mode | `4` | Duplicates |
 | `/` `t` | Filter by name, by file type | `5` | Largest files |
 | `v` | Mark a range | `d` | Move to Trash |
@@ -31,9 +31,11 @@ Keys follow ncdu. Press `?` in the app for the full list.
 | `B` | Bind or unbind (peer mode) | | |
 | `W` | Swap peer roles (master only) | | |
 
-In Files, `/` filters names fuzzily. With a filter kept, `n` and `N` jump to the next and previous visible name containing the whole filter text as a case-insensitive substring, wrapping at the ends. This also works in tree mode. The status shows `exact 3/7`, or `no exact match for "foo"`. With no filter, both keys do nothing. `A` sorts by name.
+In Files, `/` filters names fuzzily. With a filter kept, `n` and `N` jump to the next and previous visible name containing the whole filter text as a case-insensitive substring, wrapping at the ends. This also works in tree mode. The status shows `exact 3/7`, or `no exact match for "foo"`. With no filter, both keys do nothing.
 
-Sorting automatically shows the relevant values: `C` keeps the item-count column visible, and `M` shows each entry's modified timestamp through seconds, labelled UTC. Press the same sort key again to reverse the order. A folder's modified timestamp is its own filesystem timestamp, not the newest timestamp of its contents. Entries without a timestamp have a blank cell.
+`s` steps through the sorts: size, name, items, modified, then back to size; `S` steps back. Each sort starts in its natural direction (largest, A to Z, most items, newest first), and `R` reverses whichever is active. The command palette (`:`) can also jump straight to one sort. `=` re-sorts now while a scan streams in, and in Duplicates compares the files again.
+
+Sorting automatically shows the relevant values: the items sort keeps the item-count column visible, and the modified sort shows each entry's modified timestamp through seconds, labelled UTC. A folder's modified timestamp is its own filesystem timestamp, not the newest timestamp of its contents. Entries without a timestamp have a blank cell.
 
 `c` cycles the optional columns: items and size changes, then those plus modified timestamps (UTC, through seconds), then neither. When the window is too narrow for the time, the modified column shows the date alone; the date outlasts the bar, the item count and the size changes. The active sort column stays visible regardless of this choice. Switching sorts restores your column choice. In narrow windows, bars and other optional columns give way before the active sort column.
 

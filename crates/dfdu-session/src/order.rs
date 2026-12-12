@@ -1,7 +1,7 @@
 //! Row order of the current directory, kept stable while sizes stream in.
 //!
 //! The order is rebuilt only when asked: an exact sort on entering a directory, on a sort key
-//! or on `S`, and an automatic sort after the user has been idle. Between sorts, rows keep
+//! or on `=`, and an automatic sort after the user has been idle. Between sorts, rows keep
 //! their positions, entries that disappeared are dropped, and entries that appeared are
 //! collected as "new" and shown after the sorted rows. While the cursor is at the top, the
 //! first screen of rows is kept sorted with each snapshot ([`Order::sort_top`]).
@@ -32,6 +32,19 @@ pub enum SortKey {
 pub struct SortSpec {
     pub key: SortKey,
     pub desc: bool,
+}
+
+impl SortKey {
+    /// The keys in the order the next-sort key steps through them.
+    pub const CYCLE: [SortKey; 4] = [SortKey::Size, SortKey::Name, SortKey::Items, SortKey::Mtime];
+
+    /// The key `step` places after this one in [`SortKey::CYCLE`], wrapping at the ends.
+    #[must_use]
+    pub fn step(self, step: isize) -> Self {
+        let n = Self::CYCLE.len().cast_signed();
+        let at = Self::CYCLE.iter().position(|&k| k == self).unwrap_or(0);
+        Self::CYCLE[(at.cast_signed() + step).rem_euclid(n).cast_unsigned()]
+    }
 }
 
 impl Default for SortSpec {

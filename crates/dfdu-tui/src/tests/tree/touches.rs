@@ -129,7 +129,7 @@ fn a_deleted_row_below_the_top_stays_in_place_until_the_next_sort() {
     next.version += 1;
     app.refresh(next, t0);
     assert_eq!(row_names(&app), rows);
-    key(&mut app, &fx, KeyCode::Char('S'), t0);
+    key(&mut app, &fx, KeyCode::Char('='), t0);
     assert!(!app.session.snap.entries.iter().any(|e| e.ghost));
 }
 

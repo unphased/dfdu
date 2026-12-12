@@ -179,9 +179,9 @@ mod tests {
     }
 
     #[test]
-    fn a_sorts_by_name_while_n_jumps() {
+    fn s_sorts_by_name_while_n_jumps() {
         let (mut app, t0) = filtered_browser("py");
-        hit(&mut app, t0, 'A');
+        hit(&mut app, t0, 's');
         assert_eq!(app.session.sort.key, crate::state::order::SortKey::Name);
         hit(&mut app, t0, 'n');
         assert_eq!(app.session.sort.key, crate::state::order::SortKey::Name);

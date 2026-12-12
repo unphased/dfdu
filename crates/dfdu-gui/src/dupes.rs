@@ -6,7 +6,7 @@
 //! to free first, clones last and closed: each says the size of each copy, how many copies,
 //! the directory its files are in and what deleting them frees, and opens to its files, each
 //! with its tick (disabled and `kept` on the copy the keep rule keeps), path, size and day
-//! modified. `A` ticks every copy but the one kept in each group that frees something, and `R`
+//! modified. `A` ticks every copy but the one kept in each group that frees something, and `=`
 //! compares again. Leaving the view stops a comparison that runs. A right click opens a row's
 //! menu (`menu::review`). Below the table, the selected copy, which one is kept and which go
 //! (`detail`). What is compared, listed and ticked is the session's

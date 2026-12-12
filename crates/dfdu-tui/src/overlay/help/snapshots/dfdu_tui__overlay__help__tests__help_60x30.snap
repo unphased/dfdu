@@ -23,12 +23,12 @@ expression: frame
   ┃ N                previous exact filter match         ┃
   ┃                                                      ┃
   ┃ Sort                                                 ┃
-  ┃ s  sort by size (again: reverse)                     ┃
-  ┃ A  sort by name (again: reverse)                     ┃
-  ┃ C  sort by items (again: reverse)                    ┃
-  ┃ M  sort by modification time (again: reverse)        ┃
-  ┃ S  re-sort now                                       ┃
-  ┃                                                      ┃
-  ┃ Display                                              ┃
+  ┃ s  next sort: size, name, items, modified            ┃
+  ┃ S  previous sort                                     ┃
+  ┃ R  reverse the sort                                  ┃
+  ┃ :  sort by size (again: reverse) (in the palette)    ┃
+  ┃ :  sort by name (again: reverse) (in the palette)    ┃
+  ┃ :  sort by items (again: reverse) (in the palette)   ┃
+  ┃ :  sort by modification time (again: reverse) (in    ┃
   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ↓ more ┛
  ↑↓ scroll  PgUp PgDn page  / search  Esc close

@@ -65,12 +65,12 @@ fn hints_change_with_context() {
     let mut list = app(false, 0, t0);
     assert_eq!(
         shown(&list, 120),
-        " ↑↓ move  → open  ← up  s A C M sort  Space mark  / filter  i details  : commands  \
+        " ↑↓ move  → open  ← up  s S R sort  Space mark  / filter  i details  : commands  \
          ? help  q quit  [ ] views"
     );
     let scanning = app(true, 0, t0);
-    assert!(shown(&scanning, 200).contains("  S re-sort  "));
-    assert!(!shown(&list, 200).contains("S re-sort"));
+    assert!(shown(&scanning, 200).contains("  = re-sort  "));
+    assert!(!shown(&list, 200).contains("= re-sort"));
     let errors = app(false, 3, t0);
     assert!(shown(&errors, 200).contains("  ! errors  ? help"));
     assert!(!shown(&list, 200).contains("! errors"));
@@ -79,14 +79,14 @@ fn hints_change_with_context() {
     let all = shown(&busy_errors, 400);
     assert_eq!(all.matches("  ").count() + 1, MAX_HINTS, "{all}");
     assert!(
-        all.contains("S re-sort") && all.contains("! errors"),
+        all.contains("= re-sort") && all.contains("! errors"),
         "{all}"
     );
 
     list.key(press(KeyCode::Char(' ')), t0);
     assert_eq!(
         shown(&list, 120),
-        " ↑↓ move  → open  ← up  Space mark  d trash marked  D delete marked  s A C M sort  \
+        " ↑↓ move  → open  ← up  Space mark  d trash marked  D delete marked  s S R sort  \
          / filter  : commands  ? help  q quit"
     );
     list.key(press(KeyCode::Char('D')), t0);

@@ -14,7 +14,7 @@ expression: frame
   ┃ g Home           first entry                    X      untick all: clear every mark          ┃
   ┃ G End            last entry                     A      tick what Cleanup or Duplicates       ┃
   ┃ → l              open directory (tree mode:            suggests deleting                     ┃
-  ┃                  expand it)                     R      duplicates: compare the files again   ┃
+  ┃                  expand it)                     =      duplicates: compare the files again   ┃
   ┃ Enter            open directory, even in        N      cleanup: the item's own cleanup       ┃
   ┃                  tree mode                             command (dry run first)               ┃
   ┃ ← h Backspace <  parent directory (tree         v      mark a range: moving marks every row  ┃
@@ -24,11 +24,11 @@ expression: frame
   ┃ N                previous exact filter match           palette)                              ┃
   ┃                                                 :      invert the marks in this directory,   ┃
   ┃ Sort                                                   as * does in the marks pane (in the   ┃
-  ┃ s  sort by size (again: reverse)                       palette)                              ┃
-  ┃ A  sort by name (again: reverse)                y      copy the selected path (through the   ┃
-  ┃ C  sort by items (again: reverse)                      terminal, OSC 52)                     ┃
-  ┃ M  sort by modification time (again:            o      open in the file manager (a file: its ┃
-  ┃    reverse)                                            folder)                               ┃
-  ┃ S  re-sort now                                  d      move to Trash                         ┃
+  ┃ s  next sort: size, name, items, modified              palette)                              ┃
+  ┃ S  previous sort                                y      copy the selected path (through the   ┃
+  ┃ R  reverse the sort                                    terminal, OSC 52)                     ┃
+  ┃ :  sort by size (again: reverse) (in the        o      open in the file manager (a file: its ┃
+  ┃    palette)                                            folder)                               ┃
+  ┃ :  sort by name (again: reverse) (in the        d      move to Trash                         ┃
   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ↓ more ┛
  ↑↓ scroll  PgUp PgDn page  / search  Esc close

@@ -14,6 +14,7 @@ use ratatui::style::Modifier;
 use super::{press, render, render_buffer};
 use crate::app::App;
 use crate::model::snapshot::{EntryData, Snapshot, test_entry};
+use crate::state::order::SortKey;
 use crate::theme::{ColorLevel, Theme};
 
 const MIB: f64 = (1u64 << 20) as f64;
@@ -212,11 +213,22 @@ fn dated(t0: Instant) -> App {
     app
 }
 
+/// Presses `s` until the list is sorted by `key`.
+fn sort_to(app: &mut App, key: SortKey, t0: Instant) {
+    for _ in 0..SortKey::CYCLE.len() {
+        if app.session.sort.key == key {
+            return;
+        }
+        app.key(press(KeyCode::Char('s')), t0);
+    }
+    assert_eq!(app.session.sort.key, key);
+}
+
 #[test]
 fn sorting_by_modified_shows_seconds_for_files_and_directories() {
     let t0 = Instant::now();
     let mut app = dated(t0);
-    app.key(press(KeyCode::Char('M')), t0);
+    sort_to(&mut app, SortKey::Mtime, t0);
     app.reorder(t0);
     let out = render(&mut app, t0, 120, 12);
     assert!(
@@ -235,7 +247,7 @@ fn sorting_by_modified_shows_seconds_for_files_and_directories() {
         let row = out.lines().find(|l| l.contains(name)).unwrap();
         assert!(!row.contains("2026-") && !row.contains("1970-"), "{row}");
     }
-    app.key(press(KeyCode::Char('M')), t0);
+    app.key(press(KeyCode::Char('R')), t0);
     app.reorder(t0);
     let out = render(&mut app, t0, 120, 12);
     assert!(
@@ -265,12 +277,15 @@ fn the_sort_column_overrides_c_without_changing_its_preference() {
     app.key(press(KeyCode::Char('c')), t0);
     app.key(press(KeyCode::Char('c')), t0);
     let preference = app.columns;
-    for (key, title) in [('M', "modified (UTC)"), ('C', "items")] {
-        app.key(press(KeyCode::Char(key)), t0);
+    for (key, title) in [
+        (SortKey::Mtime, "modified (UTC)"),
+        (SortKey::Items, "items"),
+    ] {
+        sort_to(&mut app, key, t0);
         let out = render(&mut app, t0, 120, 12);
         assert!(out.lines().nth(2).unwrap().contains(title), "{out}");
         assert_eq!(app.columns, preference);
-        app.key(press(KeyCode::Char('s')), t0);
+        sort_to(&mut app, SortKey::Size, t0);
         let out = render(&mut app, t0, 120, 12);
         let header = out.lines().nth(2).unwrap();
         assert!(
@@ -278,7 +293,7 @@ fn the_sort_column_overrides_c_without_changing_its_preference() {
             "{out}"
         );
     }
-    app.key(press(KeyCode::Char('M')), t0);
+    sort_to(&mut app, SortKey::Mtime, t0);
     app.key(press(KeyCode::Char('c')), t0);
     let out = render(&mut app, t0, 120, 12);
     assert!(out.contains("2026-10-18 12:00:01"), "{out}");
@@ -288,15 +303,18 @@ fn the_sort_column_overrides_c_without_changing_its_preference() {
 fn the_active_sort_column_survives_narrow_windows() {
     let t0 = Instant::now();
     for width in [48, 64, 80, 120] {
-        for (key, title) in [('M', "modified (UTC)"), ('C', "items")] {
+        for (key, title) in [
+            (SortKey::Mtime, "modified (UTC)"),
+            (SortKey::Items, "items"),
+        ] {
             let mut app = dated(t0);
-            app.key(press(KeyCode::Char(key)), t0);
+            sort_to(&mut app, key, t0);
             let out = render(&mut app, t0, width, 12);
             assert!(
                 out.lines().nth(2).unwrap().contains(title),
                 "width {width}:\n{out}"
             );
-            if key == 'M' {
+            if key == SortKey::Mtime {
                 assert!(out.contains("2026-10-18 12:00:01"), "width {width}:\n{out}");
             } else {
                 let dir = out.lines().find(|l| l.contains("old-dir/")).unwrap();
@@ -311,7 +329,7 @@ fn sort_values_are_also_visible_in_tree_mode() {
     let t0 = Instant::now();
     let mut app = dated(t0);
     app.key(press(KeyCode::Char('T')), t0);
-    app.key(press(KeyCode::Char('M')), t0);
+    sort_to(&mut app, SortKey::Mtime, t0);
     app.reorder(t0);
     let out = render(&mut app, t0, 80, 12);
     assert!(out.contains("2026-10-18 12:00:01"), "{out}");
@@ -323,8 +341,8 @@ fn leaving_modified_sort_restores_the_requested_date_column() {
     let t0 = Instant::now();
     let mut app = dated(t0);
     app.key(press(KeyCode::Char('c')), t0);
-    app.key(press(KeyCode::Char('M')), t0);
-    app.key(press(KeyCode::Char('s')), t0);
+    sort_to(&mut app, SortKey::Mtime, t0);
+    sort_to(&mut app, SortKey::Size, t0);
     let out = render(&mut app, t0, 120, 12);
     assert!(out.contains("2026-10-18 12:00:01"), "{out}");
     // Too narrow for the time, the requested date stays.

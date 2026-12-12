@@ -91,7 +91,16 @@ pub fn run(s: &mut SessionState, a: Action, now: Instant) -> Ran {
         Action::SortName => sort_by(s, SortKey::Name),
         Action::SortItems => sort_by(s, SortKey::Items),
         Action::SortMtime => sort_by(s, SortKey::Mtime),
-        Action::SortNext | Action::SortPrev | Action::SortReverse => {}
+        Action::SortNext => step_sort(s, 1),
+        Action::SortPrev => step_sort(s, -1),
+        Action::SortReverse => {
+            s.sort.desc = !s.sort.desc;
+            s.request_sort();
+        }
+        // `=` means compare again where there is nothing to sort.
+        Action::Resort if dupes::active(s) => {
+            then = dupes::act(s, dupes::Intent::CompareAgain);
+        }
         Action::Resort => s.request_sort(),
         Action::ToggleApparent => toggle_size(s, SizeMode::Apparent),
         Action::ToggleReferenced => toggle_size(s, SizeMode::Referenced),
@@ -193,6 +202,12 @@ fn sort_by(s: &mut SessionState, key: SortKey) {
     } else {
         SortSpec::for_key(key)
     };
+    s.request_sort();
+}
+
+/// The sort `step` keys along [`SortKey::CYCLE`], in that key's default direction.
+fn step_sort(s: &mut SessionState, step: isize) {
+    s.sort = SortSpec::for_key(s.sort.key.step(step));
     s.request_sort();
 }
 

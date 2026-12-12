@@ -26,7 +26,7 @@ L9 2-2 fg=cyan | 4-9 bold | 52-52 bold | 97-97 fg=cyan
 L10 2-2 fg=cyan | 4-8 bold | 52-52 bold | 97-97 fg=cyan
   ┃ → l              open directory (tree mode:            suggests deleting                     ┃
 L11 2-2 fg=cyan | 4-6 bold | 97-97 fg=cyan
-  ┃                  expand it)                     R      duplicates: compare the files again   ┃
+  ┃                  expand it)                     =      duplicates: compare the files again   ┃
 L12 2-2 fg=cyan | 52-52 bold | 97-97 fg=cyan
   ┃ Enter            open directory, even in        N      cleanup: the item's own cleanup       ┃
 L13 2-2 fg=cyan | 4-8 bold | 52-52 bold | 97-97 fg=cyan

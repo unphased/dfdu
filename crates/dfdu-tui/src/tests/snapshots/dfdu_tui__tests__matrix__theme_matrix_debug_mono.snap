@@ -36,5 +36,5 @@ L8 0-1 bold | 2-11 dim | 40-45 dim | 48-51 bold
 L21 0-58 bold
  ▸ Library/  112.0 GiB · 812.0k items                                                           1/6
 L22 0-10 bold | 22-36 dim | 96-99 dim
- ↑↓ move  → open  ← up  s A C M sort  S re-sort  Space mark  / filter  ! errors  ? help  q quit
-L23 1-2 bold | 3-7 dim | 10-10 bold | 11-15 dim | 18-18 bold | 19-21 dim | 24-30 bold | 31-35 dim | 38-38 bold | 39-46 dim | 49-53 bold | 54-58 dim | 61-61 bold | 62-68 dim | 71-71 bold | 72-78 dim | 81-81 bold | 82-86 dim | 89-89 bold | 90-94 dim
+ ↑↓ move  → open  ← up  s S R sort  = re-sort  Space mark  / filter  ! errors  ? help  q quit
+L23 1-2 bold | 3-7 dim | 10-10 bold | 11-15 dim | 18-18 bold | 19-21 dim | 24-28 bold | 29-33 dim | 36-36 bold | 37-44 dim | 47-51 bold | 52-56 dim | 59-59 bold | 60-66 dim | 69-69 bold | 70-76 dim | 79-79 bold | 80-84 dim | 87-87 bold | 88-92 dim

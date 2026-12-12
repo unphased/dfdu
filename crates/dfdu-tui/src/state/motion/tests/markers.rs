@@ -115,7 +115,7 @@ fn explicit_sort_shows_no_markers() {
     let t1 = t0 + ms(100);
     app.refresh(snap_with_alloc(es, 2), t1);
     assert_eq!(row_names(&app), ["a", "b", "c", "d", "e"]);
-    app.key(press(KeyCode::Char('S')), t1);
+    app.key(press(KeyCode::Char('=')), t1);
     app.reorder(t1);
     assert_eq!(row_names(&app), ["e", "a", "b", "c", "d"]);
     let frame = render(&mut app, t1, W, RANK_H);

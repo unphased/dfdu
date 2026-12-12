@@ -30,7 +30,7 @@ fn deleted_row_stays_as_placeholder_until_resort() {
     app.refresh(snap_with_alloc(vec![a.clone(), c.clone()], 3), t2);
     assert_eq!(row_names(&app), ["a", "b", "c"]);
 
-    app.key(press(KeyCode::Char('S')), t2);
+    app.key(press(KeyCode::Char('=')), t2);
     app.reorder(t2);
     assert_eq!(row_names(&app), ["a", "c"]);
     app.refresh(snap_with_alloc(vec![a, c], 4), t0 + ms(300));
@@ -55,7 +55,7 @@ fn entry_gone_while_a_delete_ran_becomes_a_placeholder() {
     assert_eq!(row_names(&app), ["a", "b"]);
     // Gone without a delete: no placeholder.
     let t1 = t0 + ms(200);
-    app.key(press(KeyCode::Char('S')), t1);
+    app.key(press(KeyCode::Char('=')), t1);
     app.reorder(t1);
     app.refresh(snap_with_alloc(es.clone(), 3), t1);
     app.refresh(snap_with_alloc(vec![es[0].clone()], 4), t1 + ms(100));

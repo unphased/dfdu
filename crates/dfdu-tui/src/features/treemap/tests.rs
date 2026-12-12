@@ -404,7 +404,7 @@ fn tiles_hold_still_until_the_next_sort() {
     // The label shows the live size.
     assert!(frame.contains("48.8 KiB"), "{frame}");
     // A re-sort lays out again.
-    app.key(press(KeyCode::Char('S')), t0);
+    app.key(press(KeyCode::Char('=')), t0);
     app.reorder(t0);
     render(&mut app, t0, 100, 30);
     assert_ne!(layout_rects(&app), before);

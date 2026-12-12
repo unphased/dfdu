@@ -412,7 +412,7 @@ fn the_footer_keeps_the_views_keys_first() {
         frame.lines().last().unwrap_or_default().to_owned()
     };
     let wide = footer(&mut app, 180);
-    for want in ["R compare again", "K keep rule", "[ ] views", "q quit"] {
+    for want in ["= compare again", "K keep rule", "[ ] views", "q quit"] {
         assert!(wide.contains(want), "{wide}");
     }
     let narrow = footer(&mut app, 80);

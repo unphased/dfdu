@@ -78,7 +78,7 @@ fn new_entries_wait_for_sort() {
         (app.session.list.new_count, app.session.list.new_largest),
         (2, 99)
     );
-    app.key(press(KeyCode::Char('S')), t0);
+    app.key(press(KeyCode::Char('=')), t0);
     app.refresh(snap_without_totals(es, 3), t0);
     assert_eq!(app.session.list.rows.len(), 3);
     assert_eq!(app.session.list.new_count, 0);

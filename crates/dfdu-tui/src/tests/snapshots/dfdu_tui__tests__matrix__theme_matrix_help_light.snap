@@ -26,7 +26,7 @@ L9 2-2 fg=#2a6f97 | 4-9 fg=#1b6b8c bold | 52-52 fg=#1b6b8c bold | 97-97 fg=#2a6f
 L10 2-2 fg=#2a6f97 | 4-8 fg=#1b6b8c bold | 52-52 fg=#1b6b8c bold | 97-97 fg=#2a6f97
   ┃ → l              open directory (tree mode:            suggests deleting                     ┃
 L11 2-2 fg=#2a6f97 | 4-6 fg=#1b6b8c bold | 97-97 fg=#2a6f97
-  ┃                  expand it)                     R      duplicates: compare the files again   ┃
+  ┃                  expand it)                     =      duplicates: compare the files again   ┃
 L12 2-2 fg=#2a6f97 | 52-52 fg=#1b6b8c bold | 97-97 fg=#2a6f97
   ┃ Enter            open directory, even in        N      cleanup: the item's own cleanup       ┃
 L13 2-2 fg=#2a6f97 | 4-8 fg=#1b6b8c bold | 52-52 fg=#1b6b8c bold | 97-97 fg=#2a6f97

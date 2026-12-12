@@ -190,8 +190,9 @@ fn quitting_and_the_terminal_s_own_keys_are_left_out() {
 fn every_offered_action_has_a_key_the_window_reads() {
     for &a in OFFERED {
         let info = ACTIONS.iter().find(|i| i.action == a).expect("in ACTIONS");
+        // The sorts by one key are the palette's and the column headers'.
         assert!(
-            info.keys.split_whitespace().any(|k| binding(k).is_some()),
+            info.keys.is_empty() || info.keys.split_whitespace().any(|k| binding(k).is_some()),
             "{a:?}"
         );
     }

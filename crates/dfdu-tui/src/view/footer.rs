@@ -326,14 +326,9 @@ fn overlay_hints(overlay: &Overlay, arrows: &str) -> Option<Vec<Hint>> {
 
 /// The hints of the list, with what marks, a running scan and errors add.
 fn list_hints(app: &App, arrows: String, help: Hint, quit: Hint, views: Hint) -> Vec<Hint> {
-    let sort = [
-        Action::SortSize,
-        Action::SortName,
-        Action::SortItems,
-        Action::SortMtime,
-    ]
-    .map(first_key)
-    .join(" ");
+    let sort = [Action::SortNext, Action::SortPrev, Action::SortReverse]
+        .map(first_key)
+        .join(" ");
     let mut hints = vec![
         hint(arrows, "move", 2),
         hint(first_key(Action::Open), "open", 3),

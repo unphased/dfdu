@@ -306,7 +306,7 @@ mod tests {
         // Each row shows the keys of its action.
         let mut app = app_with(Theme::no_color(), t0);
         app.key(press(KeyCode::Char(':')), t0);
-        let frame = render(&mut app, t0, 100, 70);
+        let frame = render(&mut app, t0, 100, 76);
         for info in ACTIONS.iter().filter(|i| i.action != Action::Palette) {
             let row = frame
                 .lines()
@@ -322,7 +322,7 @@ mod tests {
         let t0 = Instant::now();
         let mut app = app_with(Theme::no_color(), t0);
         app.key(press(KeyCode::Char(':')), t0);
-        typed(&mut app, "srt sz", t0);
+        typed(&mut app, "srt by sz", t0);
         assert_eq!(labels(&app)[0], "sort by size (again: reverse)");
         // Equal scores keep registry order.
         app.key(KeyEvent::new(KeyCode::Char('u'), KeyModifiers::CONTROL), t0);
