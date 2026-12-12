@@ -105,6 +105,9 @@ pub struct NavStatus {
     pub best: Option<String>,
     pub candidates: usize,
     pub verdict: Verdict,
+    /// Selections waiting behind this one on the slave. Older slaves leave it out.
+    #[serde(default)]
+    pub queued: usize,
 }
 
 /// Hash the whole file up to 100 KiB, otherwise its first and last 50 KiB.
@@ -126,18 +129,25 @@ pub fn sample_hash(path: &Path) -> io::Result<String> {
     bytes.extend_from_slice(&len.to_le_bytes());
     Ok(format!("{:032x}", twox_hash::XxHash3_128::oneshot(&bytes)))
 }
+/// The most selections (and as many hashes) a mailbox holds; past it the oldest go.
+pub const QUEUE: usize = 200;
 #[derive(Default)]
 struct Pending {
-    nav: Option<Nav>,
-    hash: Option<NavHash>,
+    navs: std::collections::VecDeque<Nav>,
+    hashes: std::collections::VecDeque<NavHash>,
     status: Option<NavStatus>,
 }
 impl Pending {
     fn nav(&mut self, nav: Nav) {
-        if self.nav.as_ref().is_none_or(|old| nav.seq > old.seq) {
-            self.hash = self.hash.take().filter(|hash| hash.seq == nav.seq);
-            self.nav = Some(nav);
+        if self.navs.back().is_none_or(|old| nav.seq > old.seq) {
+            self.navs.clear();
+            self.hashes.retain(|hash| hash.seq == nav.seq);
+            self.navs.push_back(nav);
         }
+    }
+    fn hash(&mut self, hash: NavHash) {
+        self.hashes.clear();
+        self.hashes.push_back(hash);
     }
 }
 
@@ -482,8 +492,8 @@ impl Peer {
         self.check_role(Role::Master)?;
         check_size(&Frame::NavHash(hash.clone()))?;
         let mut pending = self.pending.lock().unwrap();
-        if pending.hash.as_ref().is_none_or(|old| hash.seq >= old.seq) {
-            pending.hash = Some(hash);
+        if pending.hashes.back().is_none_or(|old| hash.seq >= old.seq) {
+            pending.hash(hash);
         }
         Ok(())
     }
@@ -834,7 +844,7 @@ impl Link {
                             }
                             Frame::NavHash(hash) if self.ready && self.role == Role::Slave => {
                                 if self.received_seq == Some(hash.seq) {
-                                    self.incoming.hash = Some(hash);
+                                    self.incoming.hash(hash);
                                 }
                             }
                             Frame::NavStatus(status) if self.ready && self.role == Role::Master => {
@@ -1015,16 +1025,16 @@ fn run(
         links.retain_mut(|active| {
             if active.ready && !active.swapping {
                 if active.role == Role::Master {
-                    if let Some(nav) = &queued.nav
+                    if let Some(nav) = queued.navs.back()
                         && active.sent_seq.is_none_or(|seq| nav.seq > seq)
                     {
                         active.sent_seq = Some(nav.seq);
                         active.outgoing.nav(nav.clone());
                     }
-                    if let Some(hash) = &queued.hash
+                    if let Some(hash) = queued.hashes.back()
                         && active.sent_seq == Some(hash.seq)
                     {
-                        active.outgoing.hash = Some(hash.clone());
+                        active.outgoing.hash(hash.clone());
                     }
                 } else if let Some(status) = &queued.status
                     && active.received_seq == Some(status.seq)
@@ -1033,9 +1043,9 @@ fn run(
                 }
                 // Do not append selections behind a blocked stream. Keep one latest slot.
                 if active.output.is_empty() {
-                    if let Some(nav) = active.outgoing.nav.take() {
+                    if let Some(nav) = active.outgoing.navs.pop_front() {
                         active.queue(Frame::Nav(nav));
-                    } else if let Some(hash) = active.outgoing.hash.take() {
+                    } else if let Some(hash) = active.outgoing.hashes.pop_front() {
                         active.queue(Frame::NavHash(hash));
                     } else if let Some(status) = active.outgoing.status.take() {
                         active.queue(Frame::NavStatus(status));
@@ -1045,10 +1055,10 @@ fn run(
             let previous_role = active.role;
             let result = active.poll();
             flipped |= previous_role != active.role;
-            if let Some(nav) = active.incoming.nav.take() {
+            for nav in active.incoming.navs.drain(..) {
                 let _ = tx.send(Event::Nav(nav));
             }
-            if let Some(hash) = active.incoming.hash.take() {
+            for hash in active.incoming.hashes.drain(..) {
                 let _ = tx.send(Event::NavHash(hash));
             }
             if let Some(status) = active.incoming.status.take() {

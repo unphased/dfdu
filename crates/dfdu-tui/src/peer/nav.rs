@@ -137,6 +137,48 @@ mod tests {
         assert!(!app.nav.near_miss("/somewhere/else"));
     }
     #[test]
+    fn both_sides_see_how_far_behind_a_slave_is() {
+        // The master, from each slave's status.
+        let mut s = State::default();
+        s.behind("nas/1".into(), 37);
+        assert!(s.footer.contains("nas"), "{}", s.footer);
+        assert!(s.footer.contains("37 queued"), "{}", s.footer);
+        s.behind("nas/1".into(), 0);
+        assert!(!s.footer.contains("queued"), "{}", s.footer);
+        // The slave, in its dock.
+        let mut app = crate::app::App::new(
+            crate::theme::Theme::builtin(
+                crate::theme::BuiltinTheme::Dark,
+                crate::theme::ColorLevel::TrueColor,
+                None,
+            ),
+            std::time::Instant::now(),
+        );
+        app.nav.candidates.push(Candidate {
+            path: "/backup/a".into(),
+            size: 1,
+            mtime: 1,
+        });
+        for seq in 1..=12 {
+            app.nav.backlog.push(dfdu_peer::Nav {
+                seq,
+                path: format!("/source/{seq}"),
+                name: seq.to_string(),
+                kind: dfdu_peer::NavKind::File,
+                size: 1,
+                mtime: 0,
+                parents: Vec::new(),
+            });
+        }
+        let mut terminal =
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(120, 6)).unwrap();
+        terminal.draw(|f| draw(f, &app, f.area())).unwrap();
+        let text: String = (terminal.backend().buffer().content.iter())
+            .map(|c| c.symbol())
+            .collect();
+        assert!(text.contains("12 queued"), "{text}");
+    }
+    #[test]
     fn a_master_with_several_slaves_lists_where_each_found_it() {
         let master = std::sync::Arc::new(dfdu_peer::Peer::start(Vec::new()).unwrap());
         let nas = dfdu_peer::Peer::start(Vec::new()).unwrap();
@@ -164,6 +206,7 @@ mod tests {
             best: best.map(Into::into),
             candidates: usize::from(best.is_some()),
             verdict,
+            queued: 0,
         };
         app.nav.found(peers[0].clone(), status(Verdict::None, None));
         app.nav.found(
@@ -439,6 +482,8 @@ pub(crate) struct State {
     /// A master's latest verdict from each slave (`host/id`) for the current selection, the
     /// matches first.
     pub found: Vec<(String, dfdu_peer::NavStatus)>,
+    /// A slave's queue of the master's selections; kept across them.
+    pub backlog: crate::peer::backlog::Backlog,
 }
 #[derive(Debug)]
 pub(crate) struct Candidate {
@@ -488,6 +533,9 @@ impl State {
                 .join(" · "),
         };
     }
+
+    /// Records how many selections wait on slave `from` (`host/id`).
+    pub fn behind(&mut self, _from: String, _queued: usize) {}
 
     pub fn complete(&mut self, (seq, path, hash): Result) {
         if seq == self.seq {
@@ -927,6 +975,7 @@ pub(crate) fn publish(app: &crate::app::App) {
         best: best.map(|c| c.path.clone()),
         candidates: s.candidates.len(),
         verdict: best.map_or(Verdict::None, |c| s.verdict(c)),
+        queued: 0,
     });
 }
 pub(crate) fn jump<B: dfdu_scan::Backend>(

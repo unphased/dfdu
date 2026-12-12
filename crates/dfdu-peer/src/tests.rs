@@ -385,6 +385,7 @@ fn navigation_wire_and_direction() {
         best: Some("/target/a".into()),
         candidates: 1,
         verdict: Verdict::HashMatch,
+            queued: 0,
     });
     assert!(
         wire(
@@ -395,7 +396,7 @@ fn navigation_wire_and_direction() {
     );
 }
 #[test]
-fn local_navigation_latest_sequence_and_status() {
+fn local_navigation_delivers_every_selection_and_status() {
     let dir = dir();
     let master = Peer::start_in(dir.clone(), vec![]).unwrap();
     let slave = Peer::start_in(dir.clone(), vec![]).unwrap();
@@ -413,37 +414,41 @@ fn local_navigation_latest_sequence_and_status() {
                 seq: 1,
                 best: None,
                 candidates: 0,
-                verdict: Verdict::Pending
+                verdict: Verdict::Pending,
+            queued: 0,
             })
             .is_err()
     );
-    master.send_nav(nav(2)).unwrap();
-    master.send_nav(nav(1)).unwrap();
-    master
-        .send_nav_hash(NavHash {
-            seq: 2,
-            hash: "abcd".into(),
-        })
-        .unwrap();
-    loop {
-        if let Event::Nav(value) = slave.events().recv_timeout(Duration::from_secs(3)).unwrap() {
-            assert_eq!(value.seq, 2);
-            break;
+    // Every newer selection arrives, in order; an older one is ignored.
+    for seq in [2, 1, 3, 4] {
+        master.send_nav(nav(seq)).unwrap();
+    }
+    for (seq, hash) in [(2, "two"), (3, "three")] {
+        master
+            .send_nav_hash(NavHash {
+                seq,
+                hash: hash.into(),
+            })
+            .unwrap();
+    }
+    let (mut navs, mut hashes) = (Vec::new(), Vec::new());
+    while navs.len() < 3 || hashes.len() < 2 {
+        match slave.events().recv_timeout(Duration::from_secs(3)).unwrap() {
+            Event::Nav(value) => navs.push(value.seq),
+            Event::NavHash(value) => hashes.push((value.seq, value.hash)),
+            _ => {}
         }
     }
-    loop {
-        if let Event::NavHash(value) = slave.events().recv_timeout(Duration::from_secs(3)).unwrap()
-        {
-            assert_eq!(value.seq, 2);
-            break;
-        }
-    }
+    assert_eq!(navs, [2, 3, 4]);
+    assert_eq!(hashes, [(2, "two".into()), (3, "three".into())]);
+    // A slave still working on an older selection reports it, with how many wait behind it.
     slave
         .send_nav_status(NavStatus {
             seq: 2,
             best: Some("/target/a".into()),
             candidates: 1,
             verdict: Verdict::HashMatch,
+            queued: 2,
         })
         .unwrap();
     loop {
@@ -452,9 +457,11 @@ fn local_navigation_latest_sequence_and_status() {
             .recv_timeout(Duration::from_secs(3))
             .unwrap()
         {
+            assert_eq!(value.seq, 2);
             assert_eq!(value.verdict, Verdict::HashMatch);
             assert_eq!(value.best.as_deref(), Some("/target/a"));
             assert_eq!(value.candidates, 1);
+            assert_eq!(value.queued, 2);
             break;
         }
     }
@@ -464,7 +471,7 @@ fn local_navigation_latest_sequence_and_status() {
 }
 
 #[test]
-fn navigation_receive_coalesces_and_discards_stale_work() {
+fn navigation_receive_keeps_order_and_discards_stale_work() {
     let (a, mut b) = UnixStream::pair().unwrap();
     let mut link = Link::new(a, None, Role::Slave, "local", "host").unwrap();
     link.ready = true;
@@ -472,29 +479,35 @@ fn navigation_receive_coalesces_and_discards_stale_work() {
         Frame::Nav(nav(1)),
         Frame::NavHash(NavHash {
             seq: 1,
-            hash: "old".into(),
+            hash: "one".into(),
         }),
         Frame::Nav(nav(3)),
+        // Older than one already received.
         Frame::Nav(nav(2)),
+        // For a selection not received yet.
         Frame::NavHash(NavHash {
-            seq: 1,
-            hash: "stale".into(),
+            seq: 4,
+            hash: "early".into(),
         }),
         Frame::NavHash(NavHash {
             seq: 3,
-            hash: "current".into(),
+            hash: "three".into(),
         }),
     ] {
         writeln!(b, "{}", serde_json::to_string(&frame).unwrap()).unwrap();
     }
     link.poll().unwrap();
-    assert_eq!(link.incoming.nav.take().unwrap().seq, 3);
-    assert_eq!(link.incoming.hash.take().unwrap().hash, "current");
+    let navs: Vec<u64> = link.incoming.navs.drain(..).map(|n| n.seq).collect();
+    assert_eq!(navs, [1, 3]);
+    let hashes: Vec<String> = link.incoming.hashes.drain(..).map(|h| h.hash).collect();
+    assert_eq!(hashes, ["one", "three"]);
     let (a, mut b) = UnixStream::pair().unwrap();
     let mut link = Link::new(a, None, Role::Master, "local", "host").unwrap();
     link.ready = true;
     link.sent_seq = Some(3);
-    for seq in [1, 3, 2] {
+    // A slave works through its queue, so statuses for older selections still count; one for a
+    // selection never sent does not.
+    for seq in [1, 3, 2, 4] {
         writeln!(
             b,
             "{}",
@@ -502,23 +515,26 @@ fn navigation_receive_coalesces_and_discards_stale_work() {
                 seq,
                 best: None,
                 candidates: 0,
-                verdict: Verdict::None
+                verdict: Verdict::None,
+                queued: 0,
             }))
             .unwrap()
         )
         .unwrap();
     }
     link.poll().unwrap();
-    assert_eq!(link.incoming.status.take().unwrap().seq, 3);
+    assert_eq!(link.incoming.status.take().unwrap().seq, 2);
 }
 #[test]
-fn navigation_mailbox_is_latest_only_and_rejects_oversized_frames() {
+fn navigation_mailbox_queues_in_order_and_rejects_oversized_frames() {
     let mut pending = Pending::default();
     for seq in 0..1000 {
         pending.nav(nav(seq));
     }
     pending.nav(nav(3));
-    assert_eq!(pending.nav.unwrap().seq, 999);
+    // Past the cap the oldest go.
+    let seqs: Vec<u64> = pending.navs.iter().map(|n| n.seq).collect();
+    assert_eq!(seqs, (1000 - QUEUE as u64..1000).collect::<Vec<_>>());
     let mut huge = nav(1);
     huge.path = "x".repeat(LIMIT);
     assert!(check_size(&Frame::Nav(huge)).is_err());
@@ -535,10 +551,11 @@ fn navigation_mailbox_is_latest_only_and_rejects_oversized_frames() {
             seq: 1,
             best: None,
             candidates: 0,
-            verdict: Verdict::None
+            verdict: Verdict::None,
+            queued: 0,
         }))
         .unwrap(),
-        "{\"nav_status\":{\"seq\":1,\"best\":null,\"candidates\":0,\"verdict\":\"none\"}}"
+        "{\"nav_status\":{\"seq\":1,\"best\":null,\"candidates\":0,\"verdict\":\"none\",\"queued\":0}}"
     );
 }
 
@@ -635,6 +652,7 @@ fn one_master_drives_several_slaves() {
                 best: None,
                 candidates,
                 verdict: Verdict::NameOnly,
+            queued: 0,
             })
             .unwrap();
     }
