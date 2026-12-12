@@ -1,6 +1,9 @@
-.PHONY: all test install clean-debug
+.PHONY: all build test install clean-debug
 
-all:
+# Plain `make` builds and installs to ~/.local/bin, so the dfdu on PATH is never stale.
+all: install
+
+build:
 	cargo build --release -p dfdu
 
 test:
@@ -10,7 +13,7 @@ test:
 		cargo test -p dfdu-peer -p dfdu -p dfdu-session -p dfdu-tui; \
 	fi
 
-install: all
+install: build
 	mkdir -p "$(HOME)/.local/bin"
 	# Replace the file, not its contents: macOS kills a binary rewritten in place
 	# (stale code-signature cache, exit 137).

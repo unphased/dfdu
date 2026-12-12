@@ -54,7 +54,7 @@ sequenceDiagram
   [kitty-preview](https://github.com/unphased/kitty-preview) library used by lf. No local vim
   checkout, Poppler or preview executable is required.
 - **Builds:** dev and test builds use `line-tables-only` debug info; opt in to full debug info
-  with `CARGO_PROFILE_DEV_DEBUG=true`. `make test` runs the suite, `make install` builds and
+  with `CARGO_PROFILE_DEV_DEBUG=true`. `make test` runs the suite, `make` (or `make install`) builds and
   copies to `~/.local/bin/dfdu`, and `make clean-debug` drops `target/debug`.
 
 **Keys:** `B` opens the peers panel (on a slave: unbinds) · in the panel, Enter binds or
@@ -63,7 +63,7 @@ focus the candidate list on the slave, Enter jumps, Esc returns · `P` image pre
 `/` filters fuzzily; `n` / `N` jump between visible case-insensitive substring hits, wrapping.
 `s` / `S` step through the sorts, `R` reverses; `c` cycles the time column (modified, created, changed, accessed), `#` the item count.
 
-**Install** on each machine: `make install` from this fork's checkout. Put `~/.local/bin`
+**Install** on each machine: `make` from this fork's checkout. Put `~/.local/bin`
 before any upstream `dfdu` on your PATH. The remote side is always called as
 `~/.local/bin/dfdu` (`--peer-remote-bin` overrides it). This fork uses a Git-only preview
 crate and is not packaged for crates.io.
