@@ -8,7 +8,7 @@ L0 0-5 bold | 6-6 fg=darkgray | 7-15 fg=cyan bold reversed | 16-62 fg=darkgray |
 L1 1-8 bold | 92-94 fg=darkgray
         size│ : sort▌                                                                  │
 L2 0-11 fg=darkgray | 13-14 bold | 20-20 bold | 88-99 fg=darkgray
- ⠋ 112.0 GiB│ next sort: size, name, items, mtime, ctime, atime                sort  s │
+ ⠋ 112.0 GiB│ next sort: size, name, items, mtime, btime, ctime, atime         sort  s │
 L3 0-11 reversed | 13-18 reversed | 19-22 fg=cyan underlined reversed | 23-78 reversed | 79-82 fg=darkgray reversed | 83-84 reversed | 85-85 bold reversed | 86-86 reversed | 88-99 reversed
  ⠙  78.0 GiB│ previous sort                                                    sort  S │
 L4 0-11 fg=darkgray | 23-26 fg=cyan underlined | 79-82 fg=darkgray | 85-85 bold

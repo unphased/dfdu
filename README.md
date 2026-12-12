@@ -61,7 +61,7 @@ sequenceDiagram
 unbinds the selected peer and `u` unbinds all · `W` swap roles (master with one slave) · `C`
 focus the candidate list on the slave, Enter jumps, Esc returns · `P` image previews on/off.
 `/` filters fuzzily; `n` / `N` jump between visible case-insensitive substring hits, wrapping.
-`s` / `S` step through the sorts, `R` reverses; `c` cycles the time column, `#` the item count.
+`s` / `S` step through the sorts, `R` reverses; `c` cycles the time column (modified, created, changed, accessed), `#` the item count.
 
 **Install** on each machine: `make install` from this fork's checkout. Put `~/.local/bin`
 before any upstream `dfdu` on your PATH. The remote side is always called as

@@ -20,7 +20,7 @@ pub enum Col {
     /// The share of the directory's total.
     Share,
     Items,
-    /// A timestamp: modified, changed or accessed ([`TimeKind`]).
+    /// A timestamp: modified, created, changed or accessed ([`TimeKind`]).
     Time,
     /// The change in size since the last recorded scan.
     Delta,
@@ -108,7 +108,7 @@ impl TimeKind {
     pub fn of(self, e: &crate::model::snapshot::EntryData) -> i64 {
         match self {
             TimeKind::Modified => e.mtime,
-            TimeKind::Created => 0,
+            TimeKind::Created => e.times.btime,
             TimeKind::Changed => e.times.ctime,
             TimeKind::Accessed => e.times.atime,
         }
@@ -161,7 +161,8 @@ impl Columns {
     pub fn next_time(self) -> Self {
         let time = match self.time {
             None => Some(TimeKind::Modified),
-            Some(TimeKind::Modified | TimeKind::Created) => Some(TimeKind::Changed),
+            Some(TimeKind::Modified) => Some(TimeKind::Created),
+            Some(TimeKind::Created) => Some(TimeKind::Changed),
             Some(TimeKind::Changed) => Some(TimeKind::Accessed),
             Some(TimeKind::Accessed) => None,
         };

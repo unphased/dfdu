@@ -23,12 +23,12 @@ expression: frame
   ┃ N                previous exact filter match         ┃
   ┃                                                      ┃
   ┃ Sort                                                 ┃
-  ┃ s  next sort: size, name, items, mtime, ctime, atime ┃
+  ┃ s  next sort: size, name, items, mtime, btime,       ┃
+  ┃    ctime, atime                                      ┃
   ┃ S  previous sort                                     ┃
   ┃ R  reverse the sort                                  ┃
   ┃ :  sort by size (again: reverse) (in the palette)    ┃
   ┃ :  sort by name (again: reverse) (in the palette)    ┃
   ┃ :  sort by items (again: reverse) (in the palette)   ┃
-  ┃ :  sort by modification time (again: reverse) (in    ┃
   ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ↓ more ┛
  ↑↓ scroll  PgUp PgDn page  / search  Esc close

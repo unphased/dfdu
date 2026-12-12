@@ -1,4 +1,4 @@
-//! Changed and accessed times, looked up on this machine for the rows of the list when the time
+//! Created, changed and accessed times, looked up on this machine for the rows of the list when the time
 //! column or the sort asks for them. The scan records only the modified time, which rescans,
 //! cleanup rules and the map need over the whole tree; the other two are only ever shown for
 //! one directory at a time, so they are read when needed ([`fill`]).
@@ -55,30 +55,33 @@ pub fn fill(s: &mut SessionState) {
     }
 }
 
+/// Seconds since the Unix epoch of `t`; 0 when not known or before 1970.
+fn secs(t: std::io::Result<std::time::SystemTime>) -> i64 {
+    t.ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(0))
+}
+
 /// The times of `path` itself (a link is not followed); unknown ones 0. Windows has no inode
-/// change time.
+/// change time, and some Linux filesystems keep no birth time.
 fn read(path: &Path) -> Times {
     let Ok(m) = std::fs::symlink_metadata(path) else {
         return Times::default();
     };
+    let btime = secs(m.created());
     #[cfg(unix)]
     {
         use std::os::unix::fs::MetadataExt;
         Times {
-            btime: 0,
+            btime,
             ctime: m.ctime().max(0),
             atime: m.atime().max(0),
         }
     }
     #[cfg(not(unix))]
     {
-        let secs = |t: std::io::Result<std::time::SystemTime>| {
-            t.ok()
-                .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-                .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(0))
-        };
         Times {
-            btime: 0,
+            btime,
             ctime: 0,
             atime: secs(m.accessed()),
         }

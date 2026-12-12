@@ -25,7 +25,7 @@ expression: frame
   ┃                                                 :      invert the marks in this directory,   ┃
   ┃ Sort                                                   as * does in the marks pane (in the   ┃
   ┃ s  next sort: size, name, items, mtime,                palette)                              ┃
-  ┃    ctime, atime                                 y      copy the selected path (through the   ┃
+  ┃    btime, ctime, atime                          y      copy the selected path (through the   ┃
   ┃ S  previous sort                                       terminal, OSC 52)                     ┃
   ┃ R  reverse the sort                             o      open in the file manager (a file: its ┃
   ┃ :  sort by size (again: reverse) (in the               folder)                               ┃
