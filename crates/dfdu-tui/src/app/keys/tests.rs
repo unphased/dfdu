@@ -6,7 +6,7 @@ use ratatui::crossterm::event::{KeyEvent, KeyModifiers};
 use super::*;
 use crate::app::App;
 
-const ALL: [Action; 66] = [
+const ALL: [Action; 69] = [
     Action::Quit,
     Action::Up,
     Action::Down,
@@ -28,6 +28,9 @@ const ALL: [Action; 66] = [
     Action::PrevMatch,
     Action::SortItems,
     Action::SortMtime,
+    Action::SortNext,
+    Action::SortPrev,
+    Action::SortReverse,
     Action::Resort,
     Action::ToggleApparent,
     Action::ToggleReferenced,
@@ -94,7 +97,7 @@ fn every_action_has_one_registry_row() {
                     .map(|info| info.action)
                     .collect();
                 assert!(
-                    shared == [Action::SortName, Action::TickSuggested]
+                    shared == [Action::Resort, Action::CompareAgain]
                         || shared == [Action::PrevMatch, Action::CleanupCommand],
                     "{k} is bound twice without a view-specific override"
                 );
@@ -105,7 +108,17 @@ fn every_action_has_one_registry_row() {
     assert_eq!(groups.len(), 6, "every group has an action");
     let keyless: Vec<_> = ACTIONS.iter().filter(|r| r.keys.is_empty()).collect();
     let keyless: Vec<_> = keyless.iter().map(|r| r.action).collect();
-    assert_eq!(keyless, [Action::MarkPattern, Action::InvertMarks]);
+    assert_eq!(
+        keyless,
+        [
+            Action::SortSize,
+            Action::SortName,
+            Action::SortItems,
+            Action::SortMtime,
+            Action::MarkPattern,
+            Action::InvertMarks
+        ]
+    );
 }
 
 /// What a view may do with a registry key before the registry sees it: move its own cursor

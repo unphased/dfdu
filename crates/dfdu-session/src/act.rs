@@ -91,6 +91,7 @@ pub fn run(s: &mut SessionState, a: Action, now: Instant) -> Ran {
         Action::SortName => sort_by(s, SortKey::Name),
         Action::SortItems => sort_by(s, SortKey::Items),
         Action::SortMtime => sort_by(s, SortKey::Mtime),
+        Action::SortNext | Action::SortPrev | Action::SortReverse => {}
         Action::Resort => s.request_sort(),
         Action::ToggleApparent => toggle_size(s, SizeMode::Apparent),
         Action::ToggleReferenced => toggle_size(s, SizeMode::Referenced),

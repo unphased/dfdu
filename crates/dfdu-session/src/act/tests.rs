@@ -32,6 +32,32 @@ fn a_sort_key_again_reverses_it() {
 }
 
 #[test]
+fn next_sort_cycles_every_key_and_previous_goes_back() {
+    let mut s = lib_and_file();
+    let mut seen = vec![s.sort.key];
+    for _ in 0..4 {
+        let _ = run(&mut s, Action::SortNext, Instant::now());
+        seen.push(s.sort.key);
+    }
+    use SortKey::{Items, Mtime, Name, Size};
+    assert_eq!(seen, [Size, Name, Items, Mtime, Size]);
+    let _ = run(&mut s, Action::SortPrev, Instant::now());
+    assert_eq!(s.sort, SortSpec::for_key(Mtime));
+}
+
+#[test]
+fn reverse_flips_whatever_sort_is_active() {
+    let mut s = lib_and_file();
+    for key in [SortKey::Size, SortKey::Name, SortKey::Items, SortKey::Mtime] {
+        s.sort = SortSpec::for_key(key);
+        let _ = run(&mut s, Action::SortReverse, Instant::now());
+        assert_eq!(s.sort.desc, !SortSpec::for_key(key).desc, "{key:?}");
+        let _ = run(&mut s, Action::SortReverse, Instant::now());
+        assert_eq!(s.sort, SortSpec::for_key(key));
+    }
+}
+
+#[test]
 fn a_size_mode_again_goes_back_to_disk_usage() {
     let mut s = lib_and_file();
     toggle_size(&mut s, SizeMode::Apparent);

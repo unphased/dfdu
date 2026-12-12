@@ -35,9 +35,10 @@ fn the_terminal_keys_move_open_and_sort() {
     assert_eq!(action(&text("G")), Some(Action::Last));
     assert_eq!(action(&key(Key::Home, none)), Some(Action::First));
     assert_eq!(action(&key(Key::PageDown, none)), Some(Action::PageDown));
-    assert_eq!(action(&text("s")), Some(Action::SortSize));
-    assert_eq!(action(&text("n")), Some(Action::SortName));
-    assert_eq!(action(&text("M")), Some(Action::SortMtime));
+    assert_eq!(action(&text("s")), Some(Action::SortNext));
+    assert_eq!(action(&text("S")), Some(Action::SortPrev));
+    assert_eq!(action(&text("R")), Some(Action::SortReverse));
+    assert_eq!(action(&text("M")), None);
     assert_eq!(action(&text("a")), Some(Action::ToggleApparent));
     assert_eq!(action(&text("e")), Some(Action::ToggleHidden));
     assert_eq!(action(&text("T")), Some(Action::ToggleTree));
@@ -159,7 +160,8 @@ fn the_views_shown_and_the_map_keys_are_read() {
     assert_eq!(action(&text("[")), Some(Action::PrevView));
     assert_eq!(action(&text("]")), Some(Action::NextView));
     assert_eq!(action(&text("K")), Some(Action::DupesKeep));
-    assert_eq!(action(&text("R")), Some(Action::CompareAgain));
+    // `=` re-sorts, and in Duplicates the session compares again.
+    assert_eq!(action(&text("=")), Some(Action::Resort));
     assert_eq!(action(&text("f")), Some(Action::CleanupFilter));
     assert_eq!(action(&text("N")), Some(Action::CleanupCommand));
     assert_eq!(action(&text("A")), Some(Action::TickSuggested));

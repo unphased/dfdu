@@ -114,13 +114,12 @@ mod tests {
             (KeyCode::Left, Action::Parent),
             (c('h'), Action::Parent),
             (KeyCode::Backspace, Action::Parent),
-            (c('s'), Action::SortSize),
-            (c('A'), Action::SortName),
+            (c('s'), Action::SortNext),
+            (c('S'), Action::SortPrev),
+            (c('R'), Action::SortReverse),
+            (c('='), Action::Resort),
             (c('n'), Action::NextMatch),
             (c('N'), Action::PrevMatch),
-            (c('C'), Action::SortItems),
-            (c('M'), Action::SortMtime),
-            (c('S'), Action::Resort),
             (c('a'), Action::ToggleApparent),
             (c('u'), Action::ToggleReferenced),
             (c('e'), Action::ToggleHidden),
@@ -169,7 +168,14 @@ mod tests {
         ] {
             assert_eq!(action_for(&press(code)), Some(want), "{code:?}");
         }
-        for code in [c('Z'), c('6'), KeyCode::F(2), KeyCode::Insert] {
+        for code in [
+            c('Z'),
+            c('6'),
+            c('C'),
+            c('M'),
+            KeyCode::F(2),
+            KeyCode::Insert,
+        ] {
             assert_eq!(action_for(&press(code)), None, "{code:?}");
         }
     }
