@@ -350,6 +350,24 @@ fn sorting_by_a_looked_up_time_shows_it() {
     }
 }
 
+/// Sorted by a time, the column shows it until `c` asks for another; the next sort change shows
+/// the sorted time again.
+#[test]
+fn c_still_cycles_the_column_while_sorted_by_a_time() {
+    let t0 = Instant::now();
+    let mut app = dated(t0);
+    let header = |app: &mut App| render(app, t0, 120, 12).lines().nth(2).unwrap().to_string();
+    sort_to(&mut app, SortKey::Mtime, t0);
+    assert!(header(&mut app).contains("modified (UTC)"));
+    for title in ["created (UTC)", "changed (UTC)", "accessed (UTC)"] {
+        app.key(press(KeyCode::Char('c')), t0);
+        let line = header(&mut app);
+        assert!(line.contains(title), "{line}");
+    }
+    sort_to(&mut app, SortKey::Ctime, t0);
+    assert!(header(&mut app).contains("changed (UTC)"));
+}
+
 #[test]
 fn the_sort_column_overrides_c_without_changing_its_preference() {
     let t0 = Instant::now();
