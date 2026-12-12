@@ -178,7 +178,10 @@ mod tests {
         let text: String = (terminal.backend().buffer().content.iter())
             .map(|c| c.symbol())
             .collect();
-        assert!(text.contains("exact match") && !text.contains("DIFFERENT NAME"), "{text}");
+        assert!(
+            text.contains("exact match") && !text.contains("DIFFERENT NAME"),
+            "{text}"
+        );
     }
     #[test]
     fn both_sides_see_how_far_behind_a_slave_is() {
@@ -617,6 +620,14 @@ impl State {
         })
     }
 
+    /// Whether `c` matches the master's file in size and sampled content under another name.
+    pub fn renamed(&self, c: &Candidate) -> bool {
+        self.verdict(c) == Verdict::HashMatch
+            && self.name.as_deref().is_some_and(|name| {
+                std::path::Path::new(&c.path).file_name() != Some(std::ffi::OsStr::new(name))
+            })
+    }
+
     /// The candidate the slave reports and jumps to: a hash match, else the first.
     pub fn best(&self) -> Option<&Candidate> {
         (self.candidates.iter())
@@ -786,7 +797,14 @@ pub(crate) fn draw(f: &mut ratatui::Frame, app: &crate::app::App, rect: ratatui:
         .collect();
     // Whether the best candidate is the master's file, said where the eye already is.
     let theme = &app.theme;
+    let loud_yellow = ratatui::style::Style::new()
+        .fg(ratatui::style::Color::LightYellow)
+        .add_modifier(ratatui::style::Modifier::BOLD);
     let sign = s.best().map(|c| match s.verdict(c) {
+        Verdict::HashMatch if s.renamed(c) => ratatui::text::Span::styled(
+            " ≈ SAME CONTENT, DIFFERENT NAME ",
+            loud_yellow.add_modifier(ratatui::style::Modifier::REVERSED),
+        ),
         Verdict::HashMatch => ratatui::text::Span::styled(" ✓ exact match ", theme.status_ok),
         Verdict::NameOnly | Verdict::HashMismatch => ratatui::text::Span::styled(
             if s.verdict(c) == Verdict::NameOnly {
@@ -824,11 +842,9 @@ pub(crate) fn draw(f: &mut ratatui::Frame, app: &crate::app::App, rect: ratatui:
     if s.best().is_some_and(|c| s.near_miss(&c.path)) {
         block = block
             .border_type(ratatui::widgets::BorderType::Thick)
-            .border_style(
-                ratatui::style::Style::new()
-                    .fg(ratatui::style::Color::LightYellow)
-                    .add_modifier(ratatui::style::Modifier::BOLD),
-            );
+            .border_style(loud_yellow);
+    } else if s.best().is_some_and(|c| s.renamed(c)) {
+        block = block.border_style(loud_yellow);
     }
     f.render_widget(ratatui::widgets::Clear, rect);
     f.render_widget(
@@ -1045,6 +1061,7 @@ impl Runtime {
             candidates,
             backlog,
             expected,
+            name: Some(nav.name.clone()),
             size: (local && nav.kind == dfdu_peer::NavKind::File).then_some(nav.size),
             ..State::default()
         };
