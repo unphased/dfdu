@@ -144,6 +144,16 @@ fn sizes(out: &mut Text, app: &App, f: &Facts) {
         };
         out.add(&s, if d > 0 { t.status_warn } else { t.fg_dim });
     }
+    // A file shares data with clones (APFS) or reflinked copies: its own size leaves that out.
+    let cloned = f.total.referenced.saturating_sub(f.total.alloc);
+    if !f.is_dir && cloned > 0 {
+        out.add(
+            &format!("⧉ {} shared with clones", human(cloned)),
+            t.status_warn,
+        );
+        let s = format!("deleting it alone frees {}", human(f.total.alloc));
+        out.add(&s, t.fg_dim);
+    }
     if f.total.shared_out > 0 {
         let s = format!(
             "{} also used outside the scan: deleting it frees less",

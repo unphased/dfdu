@@ -212,6 +212,9 @@ pub struct EntryData {
     pub tag: Option<Tag>,
     /// Bytes of its disk usage that data outside the scan also uses: deleting it frees less.
     pub shared_out: u64,
+    /// A file's bytes shared with other files (APFS clones, reflinked copies): counted where
+    /// they are shared, not in its size. Zero for directories.
+    pub cloned: u64,
     /// A file with compressed extents whose on-disk size is not known (an upper bound).
     pub compressed: bool,
     /// The "shared between entries" row: data counted at the directory itself because entries
@@ -486,6 +489,11 @@ fn entry_of(
         },
         tag: tag_of(m, dir_class, c),
         shared_out: t.shared_out,
+        cloned: if tree.dir(c).is_some() {
+            0
+        } else {
+            t.referenced.saturating_sub(t.alloc)
+        },
         compressed: tree.flags(c).has(dfdu_tree::NodeFlags::COMPRESSED),
         pseudo: false,
         ghost: false,
@@ -513,6 +521,7 @@ fn shared_row(tree: &Tree, dir: Ix, home: u64) -> EntryData {
         label: None,
         tag: None,
         shared_out: 0,
+        cloned: 0,
         compressed: false,
         pseudo: true,
         ghost: false,
@@ -576,6 +585,7 @@ pub fn test_entry(i: u32, name: &str, size: u64) -> EntryData {
         label: None,
         tag: None,
         shared_out: 0,
+        cloned: 0,
         compressed: false,
         pseudo: false,
         ghost: false,

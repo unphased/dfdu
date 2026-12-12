@@ -49,8 +49,8 @@ pub fn cell(app: &App, index: usize, width: usize) -> (Vec<Span<'static>>, Vec<S
 }
 
 /// The notes after `e`'s name, each starting with two spaces, most important first: that it is
-/// deleted, what went wrong reading it or inside it, its mark, its subvolume label, and that its
-/// size is only an upper bound.
+/// deleted, what went wrong reading it or inside it, its mark, its subvolume label, that it
+/// shares its data with clones, and that its size is only an upper bound.
 fn notes(app: &App, index: usize, t: &Theme) -> Vec<(String, Style)> {
     let e = &app.session.snap.entries[index];
     let mut notes = Vec::new();
@@ -75,6 +75,9 @@ fn notes(app: &App, index: usize, t: &Theme) -> Vec<(String, Style)> {
     notes.extend(mark_note(app, index, t));
     if let Some(l) = &e.label {
         notes.push((format!("  [{l}]"), t.fg_dim));
+    }
+    if e.cloned > 0 {
+        notes.push(("  ⧉ clone".to_owned(), t.fg_dim));
     }
     if e.compressed {
         notes.push(("  compressed: at most this".to_owned(), t.fg_dim));

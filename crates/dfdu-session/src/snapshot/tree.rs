@@ -223,6 +223,7 @@ fn fold_row(r: &Read<'_>, folded: &[(u64, Ix, Totals)]) -> Option<EntryData> {
         label: None,
         tag: None,
         shared_out: sum.shared_out,
+        cloned: 0,
         compressed,
         pseudo: true,
         ghost: false,

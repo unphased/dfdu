@@ -10,19 +10,19 @@ L1 1-2 fg=#1f2329 bold | 66-75 fg=#6c7180 | 76-82 fg=#1f2329 bold | 92-94 fg=#6c
 L2 0-59 fg=#6c7180 | 60-60 fg=#2a6f97 | 61-63 fg=#1f2329 bold | 64-99 fg=#2a6f97
        600 B  ██████   42.9%  (shared between entries)      ┃ /r/a                                 ┃
 L3 14-19 fg=#3d6fa8 | 60-60 fg=#2a6f97 | 61-65 fg=#6c7180 | 99-99 fg=#2a6f97
-       400 B  ████     28.6%  a                             ┃ file                                 ┃
-L4 0-13 fg=#1f2329 bg=#d5dce8 bold | 14-19 fg=#3d6fa8 bg=#d5dce8 bold | 20-59 fg=#1f2329 bg=#d5dce8 bold | 60-60 fg=#2a6f97 | 99-99 fg=#2a6f97
-       400 B  ████     28.6%  b                             ┃ 400 B on disk                        ┃
-L5 14-19 fg=#3d6fa8 | 60-60 fg=#2a6f97 | 99-99 fg=#2a6f97
+       400 B  ████     28.6%  a  ⧉ clone                    ┃ file                                 ┃
+L4 0-13 fg=#1f2329 bg=#d5dce8 bold | 14-19 fg=#3d6fa8 bg=#d5dce8 bold | 20-30 fg=#1f2329 bg=#d5dce8 bold | 31-39 fg=#2e3440 bg=#d5dce8 bold | 40-59 fg=#1f2329 bg=#d5dce8 bold | 60-60 fg=#2a6f97 | 99-99 fg=#2a6f97
+       400 B  ████     28.6%  b  ⧉ clone                    ┃ 400 B on disk                        ┃
+L5 14-19 fg=#3d6fa8 | 31-39 fg=#6c7180 | 60-60 fg=#2a6f97 | 99-99 fg=#2a6f97
                                                             ┃ 1000 B apparent · 1000 B like du     ┃
 L6 60-60 fg=#2a6f97 | 99-99 fg=#2a6f97
+                                                            ┃ ⧉ 600 B shared with clones           ┃
+L7 60-60 fg=#2a6f97 | 61-87 fg=#8a5300 | 99-99 fg=#2a6f97
+                                                            ┃ deleting it alone frees 400 B        ┃
+L8 60-60 fg=#2a6f97 | 61-90 fg=#6c7180 | 99-99 fg=#2a6f97
                                                             ┃ modified 1970-01-01 00:00 UTC        ┃
-L7 60-60 fg=#2a6f97 | 99-99 fg=#2a6f97
-                                                            ┃ device 1 · inode 10                  ┃
-L8 60-60 fg=#2a6f97 | 99-99 fg=#2a6f97
-                                                            ┃                                      ┃
 L9 60-60 fg=#2a6f97 | 99-99 fg=#2a6f97
-                                                            ┃                                      ┃
+                                                            ┃ device 1 · inode 10                  ┃
 L10 60-60 fg=#2a6f97 | 99-99 fg=#2a6f97
                                                             ┃                                      ┃
 L11 60-60 fg=#2a6f97 | 99-99 fg=#2a6f97
