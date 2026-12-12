@@ -179,3 +179,38 @@ Each phase starts with failing tests in their own commit, then green commits at 
    Duplicate and wrong-role requests are ignored. Link and two-loop tests cover the
    handshake and reversed navigation. Live Mac `/tmp` ↔ NAS `/tank-mini` check passed:
    Mac master → NAS slave, then Mac slave ← NAS master. Help and footer show `W`.
+
+## Phase 6: one master, many slaves
+
+You navigate on the master, and every bound slave searches its own tree at the same time. The
+master lists where each slave found the file, for when you don't know which machine has it.
+
+```mermaid
+flowchart LR
+  M["master<br/>(you navigate)"] -- "nav, hash" --> A["slave: nas"]
+  M -- "nav, hash" --> B["slave: imac"]
+  M -- "nav, hash" --> C["slave: mini"]
+  A -- status --> M
+  B -- status --> M
+  C -- status --> M
+  M --> D["found-on dock<br/>nas ✓ 1 /tank/…<br/>imac ✗ 2 /Users/…<br/>mini none"]
+```
+
+- **Wire unchanged.** Every slave still has exactly one master and sees the same frames, so
+  slaves running an older build keep working. A slave still refuses a second binder.
+- **Worker.** The peer worker holds `links: Vec<Link>`. Nav and hash frames go to every
+  ready link. Each link keeps its own latest-only slot, so a slow slave never holds up the
+  others.
+- **Status.** `Status { role, peers: Vec<String> }` replaces `peer: Option<String>`. The
+  master becomes unbound when its last slave leaves. A dropped slave leaves the others bound.
+- **Events.** `Event::NavStatus { from, status }`. The master keeps the latest status from
+  each slave for the current `seq`.
+- **Master UI.** The one-line verdict in the footer becomes a dock with one row per slave:
+  host, mark, number of candidates, best path. Matches (✓) sort first.
+- **Keys.** On a master, `B` opens the peers panel to add another slave. Bound instances are
+  marked `●`, and Enter on one unbinds only that slave. On a slave, `B` unbinds as before.
+  `W` swaps only with exactly one slave; with more, the status line says so.
+
+Tests first: two slaves both get a nav and both report back, tagged with who they are. Unbinding
+one keeps the other. `W` is refused with two slaves. The panel adds a second slave. The dock
+draws one row per slave.
