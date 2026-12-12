@@ -245,6 +245,19 @@ fn sorting_by_modified_shows_seconds_for_files_and_directories() {
 }
 
 #[test]
+fn a_modified_column_from_c_shows_the_time() {
+    let t0 = Instant::now();
+    let mut app = dated(t0);
+    app.key(press(KeyCode::Char('c')), t0);
+    let out = render(&mut app, t0, 120, 12);
+    assert!(
+        out.lines().nth(2).unwrap().contains("modified (UTC)"),
+        "{out}"
+    );
+    assert!(out.contains("2026-10-18 12:00:01"), "{out}");
+}
+
+#[test]
 fn the_sort_column_overrides_c_without_changing_its_preference() {
     let t0 = Instant::now();
     let mut app = dated(t0);

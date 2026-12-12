@@ -422,6 +422,26 @@ mod tests {
     }
 
     #[test]
+    fn a_requested_date_shows_the_time_until_room_runs_out() {
+        let mtime = ColSet {
+            mtime: true,
+            ..ColSet::default()
+        };
+        assert_eq!(
+            shown(120, mtime),
+            "Gutter2 Size10 Bar24 Share6 Mtime19 Name53"
+        );
+        // Narrower, the time goes before the date does.
+        assert_eq!(shown(64, mtime), "Gutter2 Size10 Share6 Mtime10 Name30");
+        // The sorted date keeps its time.
+        let sorted = ColSet {
+            sorted: Some(Col::Mtime),
+            ..mtime
+        };
+        assert_eq!(shown(64, sorted), "Gutter2 Size10 Share6 Mtime19 Name21");
+    }
+
+    #[test]
     fn c_cycles_the_optional_columns() {
         let mut c = Columns::default();
         assert!(c.items() && !c.mtime() && c.delta());
