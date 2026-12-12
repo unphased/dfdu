@@ -496,8 +496,17 @@ impl State {
     }
     /// Whether `path` is a candidate that is known not to be the master's file: a different
     /// size, or the same size with a different sampled hash.
-    pub fn near_miss(&self, _path: &str) -> bool {
-        false
+    pub fn near_miss(&self, path: &str) -> bool {
+        (self.candidates.iter()).any(|c| {
+            c.path == path && matches!(self.verdict(c), Verdict::NameOnly | Verdict::HashMismatch)
+        })
+    }
+
+    /// The candidate the slave reports and jumps to: a hash match, else the first.
+    pub fn best(&self) -> Option<&Candidate> {
+        (self.candidates.iter())
+            .find(|c| self.verdict(c) == Verdict::HashMatch)
+            .or_else(|| self.candidates.first())
     }
 
     pub fn verdict(&self, c: &Candidate) -> Verdict {
@@ -653,14 +662,42 @@ pub(crate) fn draw(f: &mut ratatui::Frame, app: &crate::app::App, rect: ratatui:
             )
         })
         .collect();
+    // Whether the best candidate is the master's file, said where the eye already is.
+    let theme = &app.theme;
+    let sign = s.best().map(|c| match s.verdict(c) {
+        Verdict::HashMatch => ratatui::text::Span::styled(" ✓ exact match ", theme.status_ok),
+        Verdict::NameOnly | Verdict::HashMismatch => ratatui::text::Span::styled(
+            if s.verdict(c) == Verdict::NameOnly {
+                " ⚠ NOT AN EXACT MATCH: name only, size differs "
+            } else {
+                " ⚠ NOT AN EXACT MATCH: same size, content differs "
+            },
+            theme
+                .status_warn
+                .add_modifier(ratatui::style::Modifier::BOLD | ratatui::style::Modifier::REVERSED),
+        ),
+        Verdict::Pending | Verdict::None => ratatui::text::Span::raw(" … checking "),
+    });
+    let title = ratatui::text::Line::from_iter(
+        [ratatui::text::Span::raw(if s.focus {
+            "Candidates: j/k Enter Esc"
+        } else {
+            "Candidates: C focus"
+        })]
+        .into_iter()
+        .chain(sign),
+    );
+    let border = if s.best().is_some_and(|c| s.near_miss(&c.path)) {
+        theme.status_warn
+    } else {
+        ratatui::style::Style::default()
+    };
     f.render_widget(ratatui::widgets::Clear, rect);
     f.render_widget(
         ratatui::widgets::Paragraph::new(lines.join("\n")).block(
-            ratatui::widgets::Block::bordered().title(if s.focus {
-                "Candidates: j/k Enter Esc"
-            } else {
-                "Candidates: C focus"
-            }),
+            ratatui::widgets::Block::bordered()
+                .border_style(border)
+                .title(title),
         ),
         rect,
     );
@@ -884,11 +921,7 @@ pub(crate) fn publish(app: &crate::app::App) {
         return;
     };
     let s = &app.nav;
-    let best = s
-        .candidates
-        .iter()
-        .find(|c| s.verdict(c) == Verdict::HashMatch)
-        .or_else(|| s.candidates.first());
+    let best = s.best();
     let _ = p.peer.send_nav_status(dfdu_peer::NavStatus {
         seq: s.seq,
         best: best.map(|c| c.path.clone()),

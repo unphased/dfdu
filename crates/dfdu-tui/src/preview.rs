@@ -88,6 +88,13 @@ pub struct Request {
 }
 
 impl Request {
+    /// The image file to show.
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+}
+
+impl Request {
     pub fn new(path: PathBuf, area: Rect) -> Self {
         Self {
             path,
@@ -155,7 +162,22 @@ impl PreviewState {
 
 /// Draws a thick box one cell outside `image`, kept on `buf`: the slave's sign that the image
 /// shown is a near miss, not the master's file.
-pub fn frame(_buf: &mut ratatui::buffer::Buffer, _image: Rect, _style: ratatui::style::Style) {}
+pub fn frame(buf: &mut ratatui::buffer::Buffer, image: Rect, style: ratatui::style::Style) {
+    use ratatui::widgets::{Block, BorderType, Widget};
+    let x = image.x.saturating_sub(1);
+    let y = image.y.saturating_sub(1);
+    let around = Rect::new(
+        x,
+        y,
+        image.right().saturating_add(1) - x,
+        image.bottom().saturating_add(1) - y,
+    )
+    .intersection(buf.area);
+    Block::bordered()
+        .border_type(BorderType::Thick)
+        .border_style(style)
+        .render(around, buf);
+}
 
 #[cfg(test)]
 mod tests {
