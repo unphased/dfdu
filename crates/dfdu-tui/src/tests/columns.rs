@@ -13,7 +13,7 @@ use ratatui::style::Modifier;
 
 use super::{press, render, render_buffer};
 use crate::app::App;
-use crate::model::snapshot::{EntryData, Snapshot, test_entry};
+use crate::model::snapshot::{EntryData, Snapshot, Times, test_entry};
 use crate::state::order::SortKey;
 use crate::theme::{ColorLevel, Theme};
 
@@ -216,12 +216,20 @@ fn dated(t0: Instant) -> App {
     let entries = vec![
         EntryData {
             mtime: BASELINE + 1,
+            times: Times {
+                ctime: BASELINE + 60,
+                atime: BASELINE + 7200,
+            },
             ..test_entry(0, "new.txt", 100)
         },
         EntryData {
             is_dir: true,
             items: 42,
             mtime: BASELINE,
+            times: Times {
+                ctime: BASELINE + 3600,
+                atime: BASELINE + 120,
+            },
             ..test_entry(1, "old-dir", 200)
         },
         test_entry(2, "unknown.txt", 300),
@@ -290,6 +298,48 @@ fn a_modified_column_from_c_shows_the_time() {
         "{out}"
     );
     assert!(out.contains("2026-10-18 12:00:01"), "{out}");
+}
+
+/// `c` steps the time column through modified, changed and accessed, then takes it away.
+#[test]
+fn c_shows_each_timestamp_in_turn() {
+    let t0 = Instant::now();
+    let mut app = dated(t0);
+    for (title, new, old) in [
+        ("modified (UTC)", "12:00:01", "12:00:00"),
+        ("changed (UTC)", "12:01:00", "13:00:00"),
+        ("accessed (UTC)", "14:00:00", "12:02:00"),
+    ] {
+        app.key(press(KeyCode::Char('c')), t0);
+        let out = render(&mut app, t0, 120, 12);
+        assert!(out.lines().nth(2).unwrap().contains(title), "{out}");
+        let row = |name| out.lines().find(|l| l.contains(name)).unwrap();
+        assert!(row("new.txt").contains(new), "{out}");
+        assert!(row("old-dir/").contains(old), "{out}");
+        assert!(!row("unknown.txt").contains("1970-"), "{out}");
+    }
+    app.key(press(KeyCode::Char('c')), t0);
+    let out = render(&mut app, t0, 120, 12);
+    assert!(!out.lines().nth(2).unwrap().contains("(UTC)"), "{out}");
+}
+
+/// Sorting by changed or accessed time shows that time, whatever `c` asked for.
+#[test]
+fn sorting_by_a_looked_up_time_shows_it() {
+    let t0 = Instant::now();
+    let mut app = dated(t0);
+    app.key(press(KeyCode::Char('c')), t0);
+    for (key, title, first) in [
+        (SortKey::Ctime, "changed (UTC)", "old-dir/"),
+        (SortKey::Atime, "accessed (UTC)", "new.txt"),
+    ] {
+        sort_to(&mut app, key, t0);
+        app.reorder(t0);
+        let out = render(&mut app, t0, 120, 12);
+        assert!(out.lines().nth(2).unwrap().contains(title), "{out}");
+        let rows: Vec<&str> = out.lines().skip(3).collect();
+        assert!(rows[0].contains(first), "{out}");
+    }
 }
 
 #[test]

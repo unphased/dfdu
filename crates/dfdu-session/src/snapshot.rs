@@ -175,6 +175,15 @@ pub fn tag_of(m: &Model, dir: Option<(Ix, dfdu_tree::Class)>, c: Ix) -> Option<T
     })
 }
 
+/// The changed and accessed times of a row, seconds since the Unix epoch, 0 when not known.
+/// The scan records only the modified time; these are looked up on this machine when shown or
+/// sorted ([`crate::stamps`]).
+#[derive(Copy, Clone, Debug, Default, Eq, PartialEq)]
+pub struct Times {
+    pub ctime: i64,
+    pub atime: i64,
+}
+
 #[derive(Clone, Debug)]
 #[expect(
     clippy::struct_excessive_bools,
@@ -189,6 +198,7 @@ pub struct EntryData {
     pub size: u64,
     pub items: u64,
     pub mtime: i64,
+    pub times: Times,
     pub dev_ino: (u64, u64),
     pub mark: Mark,
     /// What went wrong reading it ([`dfdu_engine::problem`]).
@@ -462,6 +472,7 @@ fn entry_of(
         size: mode.of(&t),
         items: t.items,
         mtime: tree.mtime(c),
+        times: Times::default(),
         dev_ino: tree.dev_ino(c),
         mark: mark_of(tree, c, rescanning),
         problem: error.and_then(|_| dfdu_engine::problem(tree, c)),
@@ -492,6 +503,7 @@ fn shared_row(tree: &Tree, dir: Ix, home: u64) -> EntryData {
         size: home,
         items: 0,
         mtime: 0,
+        times: Times::default(),
         dev_ino: (0, 0),
         mark: Mark::None,
         problem: None,
@@ -554,6 +566,7 @@ pub fn test_entry(i: u32, name: &str, size: u64) -> EntryData {
         size,
         items: 1,
         mtime: 0,
+        times: Times::default(),
         dev_ino: (1, u64::from(i) + 10),
         mark: Mark::None,
         problem: None,

@@ -231,6 +231,8 @@ fn integer_keys_match_the_plain_comparison() {
                         SortKey::Size => e.size,
                         SortKey::Items => e.items,
                         SortKey::Mtime => return e.mtime,
+                        SortKey::Ctime => return e.times.ctime,
+                        SortKey::Atime => return e.times.atime,
                         SortKey::Name => return 0,
                     };
                     if quantise {

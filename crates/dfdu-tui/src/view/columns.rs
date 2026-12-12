@@ -98,12 +98,16 @@ pub struct ColSet {
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
 pub enum TimeKind {
     Modified,
+    Changed,
+    Accessed,
 }
 
 impl TimeKind {
     pub fn title(self) -> &'static str {
         match self {
             TimeKind::Modified => "modified",
+            TimeKind::Changed => "changed",
+            TimeKind::Accessed => "accessed",
         }
     }
 }
@@ -140,7 +144,7 @@ impl Columns {
     pub fn next_time(self) -> Self {
         let time = match self.time {
             None => Some(TimeKind::Modified),
-            Some(TimeKind::Modified) => None,
+            Some(_) => None,
         };
         Columns { time, ..self }
     }
@@ -475,7 +479,16 @@ mod tests {
         assert!(c.items && c.time.is_none());
         assert!(!c.toggle_items().items);
         assert_eq!(c.toggle_items().toggle_items(), c);
-        assert_eq!(c.next_time().time, Some(TimeKind::Modified));
-        assert_eq!(c.next_time().next_time(), c);
+        let mut seen = vec![c.time];
+        let mut next = c;
+        for _ in 0..4 {
+            next = next.next_time();
+            seen.push(next.time);
+        }
+        use TimeKind::{Accessed, Changed, Modified};
+        assert_eq!(
+            seen,
+            [None, Some(Modified), Some(Changed), Some(Accessed), None]
+        );
     }
 }

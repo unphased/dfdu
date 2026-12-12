@@ -187,7 +187,7 @@ fn present(app: &App, visible: &[usize], changes: &[Option<RowNote>]) -> ColSet 
         mtime: app.columns.time.is_some(),
         sorted: match app.session.sort.key {
             SortKey::Items => Some(Col::Items),
-            SortKey::Mtime => Some(Col::Mtime),
+            SortKey::Mtime | SortKey::Ctime | SortKey::Atime => Some(Col::Mtime),
             SortKey::Size | SortKey::Name => None,
         },
         delta: changes.iter().any(Option::is_some),

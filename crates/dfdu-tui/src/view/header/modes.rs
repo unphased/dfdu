@@ -53,6 +53,8 @@ fn sort_flag(app: &App) -> Flag {
         SortKey::Name => "name",
         SortKey::Items => "items",
         SortKey::Mtime => "mtime",
+        SortKey::Ctime => "ctime",
+        SortKey::Atime => "atime",
     };
     let arrow = if app.session.sort.desc { "↓" } else { "↑" };
     let sort = format!("{key} {arrow}");

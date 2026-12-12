@@ -342,7 +342,7 @@ fn header_text(
             SortKey::Size => Action::SortSize,
             SortKey::Name => Action::SortName,
             SortKey::Items => Action::SortItems,
-            SortKey::Mtime => Action::SortMtime,
+            SortKey::Mtime | SortKey::Ctime | SortKey::Atime => Action::SortMtime,
         }));
     }
 }

@@ -91,7 +91,9 @@ fn check_preorder(es: &[EntryData], rows: &[usize], spec: SortSpec) -> Result<()
                 let ok = match spec.key {
                     SortKey::Size => a.size >= b.size,
                     SortKey::Items => a.items >= b.items,
-                    SortKey::Name | SortKey::Mtime => a.name[..] <= b.name[..],
+                    SortKey::Name | SortKey::Mtime | SortKey::Ctime | SortKey::Atime => {
+                        a.name[..] <= b.name[..]
+                    }
                 };
                 prop_assert!(ok, "siblings out of order: {:?} {:?}", a.name, b.name);
             }

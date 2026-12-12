@@ -215,6 +215,7 @@ fn fold_row(r: &Read<'_>, folded: &[(u64, Ix, Totals)]) -> Option<EntryData> {
         size: r.mode.of(&sum),
         items: sum.items,
         mtime,
+        times: super::Times::default(),
         dev_ino: (0, 0),
         mark,
         problem: None,

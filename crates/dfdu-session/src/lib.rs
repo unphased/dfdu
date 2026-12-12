@@ -51,6 +51,7 @@ pub mod remote;
 pub mod selected_path;
 pub mod session;
 pub mod snapshot;
+pub mod stamps;
 pub mod startup;
 pub mod state;
 #[cfg(any(test, feature = "test-support"))]
