@@ -36,22 +36,21 @@ pub(crate) fn status_text(id: &str, status: &dfdu_peer::Status) -> String {
         dfdu_peer::Role::Master => "master",
         dfdu_peer::Role::Slave => "slave",
     };
-    format!(
-        "peer {id} {role}{}",
-        status.peer.as_ref().map_or_else(String::new, |p| {
-            let arrow = if status.role == dfdu_peer::Role::Slave {
-                "←"
-            } else {
-                "→"
-            };
-            let hint = if status.role == dfdu_peer::Role::Master {
-                " · W swap"
-            } else {
-                ""
-            };
-            format!(" {arrow} {p}{hint}")
-        })
-    )
+    if status.peers.is_empty() {
+        return format!("peer {id} {role}");
+    }
+    let arrow = if status.role == dfdu_peer::Role::Slave {
+        "←"
+    } else {
+        "→"
+    };
+    // Swapping is one to one.
+    let hint = if status.role == dfdu_peer::Role::Master && status.peers.len() == 1 {
+        " · W swap"
+    } else {
+        ""
+    };
+    format!("peer {id} {role} {arrow} {}{hint}", status.peers.join(", "))
 }
 
 pub(crate) fn swap(app: &mut crate::app::App) {
@@ -157,6 +156,18 @@ pub(crate) struct Row {
     target: String,
     source_target: Option<String>,
     instance_id: Option<String>,
+    /// The instance Enter binds or unbinds, when the row names one.
+    id: Option<String>,
+}
+
+impl Row {
+    /// Whether this row's instance is bound to `status`'s instance.
+    fn bound(&self, status: &dfdu_peer::Status) -> bool {
+        self.id.as_ref().is_some_and(|id| {
+            let suffix = format!("/{id}");
+            status.peers.iter().any(|p| p.ends_with(&suffix))
+        })
+    }
 }
 
 fn instance_row(instance: dfdu_peer::Instance, host: Option<&str>) -> Row {
@@ -175,6 +186,7 @@ fn instance_row(instance: dfdu_peer::Instance, host: Option<&str>) -> Row {
         target: host.map_or_else(|| instance.id.clone(), |h| format!("{h} {}", instance.id)),
         source_target: None,
         instance_id: None,
+        id: Some(instance.id),
     }
 }
 
@@ -191,6 +203,7 @@ fn host_row(beacon: dfdu_peer::Beacon) -> Row {
         target: target(&beacon.host),
         source_target: Some(target(&beacon.source.to_string())),
         instance_id: (beacon.ids.len() == 1).then(|| beacon.ids[0].clone()),
+        id: (beacon.ids.len() == 1).then(|| beacon.ids[0].clone()),
     }
 }
 
@@ -274,7 +287,8 @@ pub(crate) fn open(app: &mut App) {
         app.session.status = Some("peer mode is not enabled".into());
         return;
     };
-    if options.peer.status().role == dfdu_peer::Role::Unbound {
+    // A slave has one master and unbinds; a master adds and drops slaves in the panel.
+    if options.peer.status().role != dfdu_peer::Role::Slave {
         let mut panel = Panel {
             rows: app
                 .peer_background
@@ -311,6 +325,12 @@ pub(crate) fn key(app: &mut App, k: KeyEvent) -> bool {
         match k.code {
             KeyCode::Esc => app.peer_panel = None,
             KeyCode::Char('m') => app.peer_prompt = Some(LineInput::default()),
+            KeyCode::Char('u') => {
+                if let Some(options) = &app.peer {
+                    options.peer.unbind();
+                }
+                app.peer_panel = None;
+            }
             KeyCode::Char('r') => {
                 if let Some(options) = &app.peer {
                     panel.load(options.peer.id().to_owned(), None);
@@ -324,7 +344,11 @@ pub(crate) fn key(app: &mut App, k: KeyEvent) -> bool {
                 if let Some(row) = panel.rows.get(panel.selected) {
                     let target = row.target.clone();
                     if let Some(options) = &app.peer {
-                        if let Some(fallback) = row.source_target.clone()
+                        if row.bound(&options.peer.status())
+                            && let Some(id) = &row.id
+                        {
+                            options.peer.unbind_peer(id);
+                        } else if let Some(fallback) = row.source_target.clone()
                             && row.instance_id.is_none()
                         {
                             panel.load(
@@ -339,10 +363,10 @@ pub(crate) fn key(app: &mut App, k: KeyEvent) -> bool {
                             } else {
                                 target
                             };
+                            // The panel stays open to bind more slaves.
                             if let Err(e) = options.peer.bind(&target, &options.remote_bin) {
                                 app.session.status = Some(format!("peer: {e}"));
                             }
-                            app.peer_panel = None;
                         }
                     }
                 }
@@ -388,11 +412,18 @@ pub(crate) fn draw(f: &mut Frame, app: &App) -> Option<Rect> {
         );
         let available = usize::from(height.saturating_sub(5));
         let start = panel.selected.saturating_sub(available.saturating_sub(1));
-        let mut lines = vec!["Enter select/bind · r refresh · m manual · Esc close".to_owned()];
+        let mut lines =
+            vec!["Enter bind/unbind · u unbind all · r refresh · m manual · Esc close".to_owned()];
+        let status = app
+            .peer
+            .as_ref()
+            .map(|p| p.peer.status())
+            .unwrap_or_default();
         for (i, row) in panel.rows.iter().enumerate().skip(start).take(available) {
             lines.push(format!(
-                "{} {}",
+                "{}{} {}",
                 if i == panel.selected { ">" } else { " " },
+                if row.bound(&status) { "●" } else { " " },
                 row.label
             ));
         }
@@ -515,7 +546,7 @@ mod tests {
     }
 
     #[test]
-    fn keyboard_target_binds_two_real_peers_and_same_key_sends_bye() {
+    fn keyboard_target_binds_two_real_peers_and_u_sends_bye() {
         let master = Arc::new(dfdu_peer::Peer::start(Vec::new()).unwrap());
         let slave = dfdu_peer::Peer::start(Vec::new()).unwrap();
         let mut app = app();
@@ -539,7 +570,14 @@ mod tests {
         wait_role(&master, dfdu_peer::Role::Master);
         wait_role(&slave, dfdu_peer::Role::Slave);
         assert!(slave.swap().is_err(), "only the master may swap");
+        // On a master, B opens the panel to add slaves; u there unbinds them all.
         app.key(b, Instant::now());
+        assert!(app.peer_panel.is_some());
+        app.key(
+            KeyEvent::new(KeyCode::Char('u'), KeyModifiers::NONE),
+            Instant::now(),
+        );
+        assert!(app.peer_panel.is_none());
         wait_role(&master, dfdu_peer::Role::Unbound);
         wait_role(&slave, dfdu_peer::Role::Unbound);
         assert!(app.peer_prompt.is_none());
@@ -597,12 +635,17 @@ mod tests {
                 target: slave.id().into(),
                 source_target: None,
                 instance_id: None,
+                id: Some(slave.id().into()),
             }]),
         );
         key(&mut app, KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
-        assert!(app.peer_panel.is_none());
+        // The panel stays open, to bind more slaves or unbind this one.
+        assert!(app.peer_panel.is_some());
         wait_role(&master, dfdu_peer::Role::Master);
         wait_role(&slave, dfdu_peer::Role::Slave);
+        key(&mut app, KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+        wait_role(&slave, dfdu_peer::Role::Unbound);
+        wait_role(&master, dfdu_peer::Role::Unbound);
     }
 
     #[cfg(unix)]
@@ -706,7 +749,8 @@ while True:
             complete(&mut app, Ok(rows));
             key(&mut app, KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
         }
-        assert!(app.peer_panel.is_none());
+        // The panel stays open to bind more slaves.
+        assert!(app.peer_panel.is_some());
         wait_role(&master, dfdu_peer::Role::Master);
         wait_role(&slave, dfdu_peer::Role::Slave);
         let calls = std::fs::read_to_string(std::env::var("SSH_CALLS").unwrap()).unwrap();
@@ -860,7 +904,7 @@ while True:
         let mut background = Background::default();
         let unbound = dfdu_peer::Status {
             role: dfdu_peer::Role::Unbound,
-            peer: None,
+            peers: vec![],
         };
         let beacon = |host: &str, ids: &[&str]| dfdu_peer::Beacon {
             host: host.into(),
@@ -893,7 +937,7 @@ while True:
         for role in [dfdu_peer::Role::Master, dfdu_peer::Role::Slave] {
             let bound = dfdu_peer::Status {
                 role,
-                peer: Some("remote".into()),
+                peers: vec!["remote".into()],
             };
             assert_eq!(
                 background.status_text("self", &bound),
@@ -926,7 +970,7 @@ while True:
                 "abc",
                 &dfdu_peer::Status {
                     role,
-                    peer: Some("xyz".into()),
+                    peers: vec!["xyz".into()],
                 },
             );
             assert!(text.contains(name));

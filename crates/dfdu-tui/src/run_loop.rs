@@ -320,9 +320,9 @@ where
                             crate::peer::nav::publish(session.front());
                         }
                     }
-                    Ok(dfdu_peer::Event::NavStatus(status)) => {
+                    Ok(dfdu_peer::Event::NavStatus { from, status }) => {
                         if status.seq == session.front().nav.seq {
-                            session.front_mut().nav.footer = format!("{} {} {}", crate::peer::nav::mark(status.verdict), status.candidates, status.best.as_deref().unwrap_or(""));
+                            session.front_mut().nav.found(from, status);
                         }
                     }
                     Err(_) => peer_events = crossbeam_channel::never(),

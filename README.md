@@ -57,9 +57,11 @@ sequenceDiagram
   with `CARGO_PROFILE_DEV_DEBUG=true`. `make test` runs the suite, `make install` builds and
   copies to `~/.local/bin/dfdu`, and `make clean-debug` drops `target/debug`.
 
-**Keys:** `B` connect (or unbind) · Enter binds the selected peer · `W` swap roles (master
-only) · `C` focus the candidate list on the slave, Enter jumps, Esc returns.
-`/` filters fuzzily; `n` / `N` jump between visible case-insensitive substring hits, wrapping; `A` sorts by name.
+**Keys:** `B` opens the peers panel (on a slave: unbinds) · in the panel, Enter binds or
+unbinds the selected peer and `u` unbinds all · `W` swap roles (master with one slave) · `C`
+focus the candidate list on the slave, Enter jumps, Esc returns · `P` image previews on/off.
+`/` filters fuzzily; `n` / `N` jump between visible case-insensitive substring hits, wrapping.
+`s` / `S` step through the sorts, `R` reverses; `c` cycles the time column, `#` the item count.
 
 **Install** on each machine: `make install` from this fork's checkout. Put `~/.local/bin`
 before any upstream `dfdu` on your PATH. The remote side is always called as
@@ -78,8 +80,11 @@ crate and is not packaged for crates.io.
    panel marks each with ✓ (sampled hash matches), ✗ (differs) or … (hashing). The Mac footer
    shows the verdict (`✓ 3 /path`, `none 0`). Browse the NAS freely; the next master move takes
    it back.
-4. **Swap and leave:** `W` on the master flips roles. `B` unbinds; quitting either side leaves
-   the other running unbound.
+4. **Trawl several machines:** bind more slaves from the master's panel (it stays open after
+   each Enter). Every slave searches its own tree; the master's Found on dock lists each one's
+   verdict and best path, matches first.
+5. **Swap and leave:** `W` on a master with one slave flips roles. `u` in the master's panel,
+   or `B` on a slave, unbinds; quitting either side leaves the other running unbound.
 
 ## Upstream dfdu
 

@@ -89,6 +89,69 @@ mod tests {
         assert_eq!(panel_height(&app, 24), 0);
     }
     #[test]
+    fn a_master_with_several_slaves_lists_where_each_found_it() {
+        let master = std::sync::Arc::new(dfdu_peer::Peer::start(Vec::new()).unwrap());
+        let nas = dfdu_peer::Peer::start(Vec::new()).unwrap();
+        let imac = dfdu_peer::Peer::start(Vec::new()).unwrap();
+        for slave in [&nas, &imac] {
+            master
+                .bind(slave.id(), dfdu_peer::DEFAULT_REMOTE_BIN)
+                .unwrap();
+        }
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        while master.status().peers.len() < 2 {
+            assert!(std::time::Instant::now() < deadline);
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        let mut app =
+            crate::app::App::new(crate::theme::Theme::no_color(), std::time::Instant::now());
+        app.peer = Some(crate::PeerOptions {
+            peer: master.clone(),
+            remote_bin: String::new(),
+        });
+        app.nav.seq = 3;
+        let peers = master.status().peers;
+        let status = |verdict, best: Option<&str>| dfdu_peer::NavStatus {
+            seq: 3,
+            best: best.map(Into::into),
+            candidates: usize::from(best.is_some()),
+            verdict,
+        };
+        app.nav.found(peers[0].clone(), status(Verdict::None, None));
+        app.nav.found(
+            peers[1].clone(),
+            status(Verdict::HashMatch, Some("/tank/a.jpg")),
+        );
+        let mut terminal =
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(100, 24)).unwrap();
+        terminal
+            .draw(|f| crate::view::draw(f, &mut app, std::time::Instant::now()))
+            .unwrap();
+        let dock = app.areas.candidates.expect("a dock on the master");
+        let text: Vec<String> = (dock.y..dock.bottom())
+            .map(|y| {
+                (dock.x..dock.right())
+                    .map(|x| terminal.backend().buffer()[(x, y)].symbol().to_string())
+                    .collect()
+            })
+            .collect();
+        let joined = text.join("\n");
+        assert!(joined.contains("Found on"), "{joined}");
+        // The match is listed first.
+        let hit = text
+            .iter()
+            .position(|l| l.contains("/tank/a.jpg"))
+            .expect(&joined);
+        let miss = text.iter().position(|l| l.contains("none")).expect(&joined);
+        assert!(hit < miss, "{joined}");
+        assert!(
+            app.nav.footer.contains('✓') && app.nav.footer.contains(" · "),
+            "{}",
+            app.nav.footer
+        );
+    }
+
+    #[test]
     fn completed_scan_rematches_unless_local_selection_moved() {
         use std::time::{Duration, Instant};
         let tmp = tempfile::tempdir().unwrap();
@@ -325,6 +388,9 @@ pub(crate) struct State {
     pub focus: bool,
     pub cursor: usize,
     pub footer: String,
+    /// A master's latest verdict from each slave (`host/id`) for the current selection, the
+    /// matches first.
+    pub found: Vec<(String, dfdu_peer::NavStatus)>,
 }
 #[derive(Debug)]
 pub(crate) struct Candidate {
@@ -333,7 +399,48 @@ pub(crate) struct Candidate {
     pub mtime: i64,
 }
 type Result = (u64, String, Option<String>);
+
+/// How good a verdict is, best first, for listing slaves.
+fn rank(verdict: Verdict) -> u8 {
+    match verdict {
+        Verdict::HashMatch => 0,
+        Verdict::NameOnly => 1,
+        Verdict::Pending => 2,
+        Verdict::HashMismatch => 3,
+        Verdict::None => 4,
+    }
+}
+
+/// The host of a partner named `host/id`.
+fn host(peer: &str) -> &str {
+    peer.rsplit_once('/').map_or(peer, |(host, _)| host)
+}
+
 impl State {
+    /// Records a slave's verdict for the current selection and updates the footer summary:
+    /// the verdict itself with one slave, each slave's mark with several.
+    pub fn found(&mut self, from: String, status: dfdu_peer::NavStatus) {
+        match self.found.iter_mut().find(|(f, _)| *f == from) {
+            Some(entry) => entry.1 = status,
+            None => self.found.push((from, status)),
+        }
+        self.found
+            .sort_by(|a, b| (rank(a.1.verdict), &a.0).cmp(&(rank(b.1.verdict), &b.0)));
+        self.footer = match self.found.as_slice() {
+            [(_, s)] => format!(
+                "{} {} {}",
+                mark(s.verdict),
+                s.candidates,
+                s.best.as_deref().unwrap_or("")
+            ),
+            all => all
+                .iter()
+                .map(|(from, s)| format!("{} {}", host(from), mark(s.verdict)))
+                .collect::<Vec<_>>()
+                .join(" · "),
+        };
+    }
+
     pub fn complete(&mut self, (seq, path, hash): Result) {
         if seq == self.seq {
             self.hashes.insert(path, hash);
@@ -407,8 +514,26 @@ impl Drop for Workers {
     }
 }
 
+/// A master's slaves, when it has more than one.
+fn slaves(app: &crate::app::App) -> Vec<String> {
+    app.peer
+        .as_ref()
+        .map(|p| p.peer.status())
+        .filter(|status| status.role == dfdu_peer::Role::Master && status.peers.len() > 1)
+        .map(|status| status.peers)
+        .unwrap_or_default()
+}
+
 pub(crate) fn panel_height(app: &crate::app::App, height: u16) -> u16 {
     let s = &app.nav;
+    let slaves = slaves(app).len();
+    if slaves > 1 {
+        return u16::try_from(slaves)
+            .unwrap_or(u16::MAX)
+            .saturating_add(2)
+            .min(10)
+            .min(height / 2);
+    }
     if s.candidates.is_empty()
         || app
             .peer
@@ -429,6 +554,34 @@ pub(crate) fn draw(f: &mut ratatui::Frame, app: &crate::app::App, rect: ratatui:
         return;
     }
     let s = &app.nav;
+    let slaves = slaves(app);
+    if !slaves.is_empty() {
+        // Slaves that answered, best first, then those still searching.
+        let mut lines: Vec<String> = (s.found.iter())
+            .filter(|(from, _)| slaves.contains(from))
+            .map(|(from, st)| {
+                format!(
+                    "{:<16} {} {:>3}  {}",
+                    host(from),
+                    mark(st.verdict),
+                    st.candidates,
+                    st.best.as_deref().unwrap_or("")
+                )
+            })
+            .collect();
+        lines.extend(
+            (slaves.iter())
+                .filter(|p| !s.found.iter().any(|(from, _)| from == *p))
+                .map(|p| format!("{:<16} {}", host(p), mark(Verdict::Pending))),
+        );
+        f.render_widget(ratatui::widgets::Clear, rect);
+        f.render_widget(
+            ratatui::widgets::Paragraph::new(lines.join("\n"))
+                .block(ratatui::widgets::Block::bordered().title("Found on")),
+            rect,
+        );
+        return;
+    }
     let lines: Vec<_> = s
         .candidates
         .iter()
@@ -533,6 +686,7 @@ impl Runtime {
                     self.last_selection = Some(selection);
                     session.front_mut().nav.seq = seq;
                     session.front_mut().nav.footer = mark(Verdict::Pending).into();
+                    session.front_mut().nav.found.clear();
                     let _ = peer.send_nav(nav);
                     self.generation += 1;
                     self.workers

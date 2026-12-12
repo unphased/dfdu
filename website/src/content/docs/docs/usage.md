@@ -53,9 +53,12 @@ and hides the notice; unbinding starts discovery again.
 Press `B` to open the peers panel with discovered hosts already selected while it refreshes.
 Enter binds directly when the host advertises one instance. With several instances,
 Enter fetches the list through SSH; select an instance and press Enter again.
-Local instances bind without SSH. The browser where you press Enter becomes master.
+Local instances bind without SSH. The browser where you press Enter becomes master. The panel
+stays open, so a master can bind several slaves: each searches its own tree for the file you
+select, and a Found on dock lists every slave's verdict and best path, matches first. Enter on
+a bound instance (marked `●`) unbinds only that one, and `u` unbinds them all.
 Press `r` to refresh or `m` for manual `ID`, `HOST ID` or `HOST:ID` entry.
-Press `B` again on either bound side to unbind; Escape closes the panel or prompt. The footer shows the local ID when unbound, or the role and
+On a slave, `B` unbinds; on a master it opens the panel again. Escape closes the panel or prompt. The footer shows the local ID when unbound, or the role and
 partner's host/ID when bound. A second binder is refused. Connection errors appear first in
 the status line, before peer details. Remote connection errors include the SSH host and
 SSH's error output, such as authentication failures or a missing remote executable.

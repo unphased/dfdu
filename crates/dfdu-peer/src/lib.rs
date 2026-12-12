@@ -50,13 +50,18 @@ pub enum Role {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Status {
     pub role: Role,
-    pub peer: Option<String>,
+    /// The bound partners as `host/id`: a slave's one master, or a master's slaves.
+    pub peers: Vec<String>,
 }
 #[derive(Clone, Debug)]
 pub enum Event {
     Nav(Nav),
     NavHash(NavHash),
-    NavStatus(NavStatus),
+    /// A slave's verdict, with the slave it came from (`host/id`).
+    NavStatus {
+        from: String,
+        status: NavStatus,
+    },
     Status(Status),
     Error(String),
 }
@@ -174,6 +179,8 @@ struct Hello {
 enum Control {
     Bind(String, String),
     Unbind,
+    /// Unbind the slave with this instance id only.
+    UnbindPeer(String),
     Swap,
     Stop(Option<Sender<()>>),
 }
@@ -451,9 +458,12 @@ impl Peer {
             .send(Control::Bind(target.into(), remote_bin.into()))
             .map_err(|_| error("peer stopped"))
     }
-    /// Ask the bound slave to become master. Only the master can initiate this.
+    /// Ask the bound slave to become master. Only a master with exactly one slave can.
     pub fn swap(&self) -> io::Result<()> {
         self.check_role(Role::Master)?;
+        if self.status().peers.len() != 1 {
+            return Err(error("swap needs exactly one slave"));
+        }
         self.control.send(Control::Swap).map_err(io::Error::other)
     }
 
@@ -500,8 +510,13 @@ impl Peer {
             ))
         }
     }
+    /// Unbind every partner.
     pub fn unbind(&self) {
         let _ = self.control.send(Control::Unbind);
+    }
+    /// Unbind one slave of a master, by instance id; the others stay bound.
+    pub fn unbind_peer(&self, id: &str) {
+        let _ = self.control.send(Control::UnbindPeer(id.into()));
     }
     /// Return a hook for the application's signal worker or panic hook.
     /// Calling it requests shutdown and registration cleanup without installing global handlers.
@@ -675,6 +690,8 @@ struct Link {
     ping: Instant,
     role: Role,
     ready: bool,
+    /// The partner, `host/id`, once the hello exchange is done.
+    peer: Option<String>,
     swapping: bool,
     sent_seq: Option<u64>,
     received_seq: Option<u64>,
@@ -704,6 +721,7 @@ impl Link {
             ping: Instant::now(),
             role,
             ready: false,
+            peer: None,
             swapping: false,
             sent_seq: None,
             received_seq: None,
@@ -904,16 +922,17 @@ fn run(
         dir: dir.clone(),
         id: instance.id.clone(),
     };
-    let mut link: Option<Link> = None;
+    let mut links: Vec<Link> = Vec::new();
+    let mut shown = Status::default();
     loop {
         while let Ok(control) = rx.try_recv() {
             match control {
                 Control::Stop(done) => {
-                    if let Some(link) = &mut link {
+                    for link in &mut links {
                         link.queue(Frame::Bye { reason: None });
                         let _ = link.flush();
                     }
-                    drop(link);
+                    drop(links);
                     drop(registration);
                     if let Some(done) = done {
                         let _ = done.send(());
@@ -921,27 +940,37 @@ fn run(
                     return;
                 }
                 Control::Swap => {
-                    if let Some(link) = &mut link {
+                    if let [link] = links.as_mut_slice() {
                         link.start_swap();
                     }
                 }
                 Control::Unbind => {
-                    if let Some(link) = &mut link {
+                    for link in &mut links {
                         link.queue(Frame::Bye { reason: None });
                         let _ = link.flush();
                     }
-                    link = None;
-                    publish(&status, &tx, &mut instance, &dir, Status::default());
+                    links.clear();
+                }
+                Control::UnbindPeer(id) => {
+                    let suffix = format!("/{id}");
+                    links.retain_mut(|link| {
+                        let it = link.peer.as_ref().is_some_and(|p| p.ends_with(&suffix));
+                        if it {
+                            link.queue(Frame::Bye { reason: None });
+                            let _ = link.flush();
+                        }
+                        !it
+                    });
                 }
                 Control::Bind(target, bin) => {
-                    if link.is_some() {
-                        let _ = tx.send(Event::Error("already bound or connecting".into()));
+                    if links.iter().any(|link| link.role == Role::Slave) {
+                        let _ = tx.send(Event::Error("a slave binds no peers of its own".into()));
                         continue;
                     }
                     match connect(&dir, &target, &bin).and_then(|(s, c)| {
                         Link::new(s, c, Role::Master, &instance.id, &instance.host)
                     }) {
-                        Ok(value) => link = Some(value),
+                        Ok(value) => links.push(value),
                         Err(e) => {
                             let target = target.split_whitespace().collect::<Vec<_>>().join(" ");
                             let _ = tx.send(Event::Error(format!("cannot bind: {e} ({target})")));
@@ -952,7 +981,7 @@ fn run(
         }
         for _ in 0..16 {
             match listener.accept() {
-                Ok((stream, _)) if link.is_none() => {
+                Ok((stream, _)) if links.is_empty() => {
                     // Listing probes connect and immediately close without a handshake.
                     let mut byte = [0u8; 1];
                     if matches!(
@@ -966,7 +995,7 @@ fn run(
                         continue;
                     }
                     match Link::new(stream, None, Role::Slave, &instance.id, &instance.host) {
-                        Ok(value) => link = Some(value),
+                        Ok(value) => links.push(value),
                         Err(e) => {
                             let _ = tx.send(Event::Error(e.to_string()));
                         }
@@ -982,24 +1011,25 @@ fn run(
             }
         }
         let queued = std::mem::take(&mut *pending.lock().unwrap());
-        if let Some(active) = &mut link {
+        let mut flipped = false;
+        links.retain_mut(|active| {
             if active.ready && !active.swapping {
                 if active.role == Role::Master {
-                    if let Some(nav) = queued.nav
+                    if let Some(nav) = &queued.nav
                         && active.sent_seq.is_none_or(|seq| nav.seq > seq)
                     {
                         active.sent_seq = Some(nav.seq);
-                        active.outgoing.nav(nav);
+                        active.outgoing.nav(nav.clone());
                     }
-                    if let Some(hash) = queued.hash
+                    if let Some(hash) = &queued.hash
                         && active.sent_seq == Some(hash.seq)
                     {
-                        active.outgoing.hash = Some(hash);
+                        active.outgoing.hash = Some(hash.clone());
                     }
-                } else if let Some(status) = queued.status
+                } else if let Some(status) = &queued.status
                     && active.received_seq == Some(status.seq)
                 {
-                    active.outgoing.status = Some(status);
+                    active.outgoing.status = Some(status.clone());
                 }
                 // Do not append selections behind a blocked stream. Keep one latest slot.
                 if active.output.is_empty() {
@@ -1014,20 +1044,7 @@ fn run(
             }
             let previous_role = active.role;
             let result = active.poll();
-            if previous_role != active.role {
-                *pending.lock().unwrap() = Pending::default();
-                let partner = status.lock().unwrap().peer.clone();
-                publish(
-                    &status,
-                    &tx,
-                    &mut instance,
-                    &dir,
-                    Status {
-                        role: active.role,
-                        peer: partner,
-                    },
-                );
-            }
+            flipped |= previous_role != active.role;
             if let Some(nav) = active.incoming.nav.take() {
                 let _ = tx.send(Event::Nav(nav));
             }
@@ -1035,30 +1052,40 @@ fn run(
                 let _ = tx.send(Event::NavHash(hash));
             }
             if let Some(status) = active.incoming.status.take() {
-                let _ = tx.send(Event::NavStatus(status));
+                let from = active.peer.clone().unwrap_or_default();
+                let _ = tx.send(Event::NavStatus { from, status });
             }
             match result {
-                Ok(Some(id)) => publish(
-                    &status,
-                    &tx,
-                    &mut instance,
-                    &dir,
-                    Status {
-                        role: active.role,
-                        peer: Some(id),
-                    },
-                ),
-                Ok(None) => {}
+                Ok(Some(id)) => {
+                    active.peer = Some(id);
+                    true
+                }
+                Ok(None) => true,
                 Err(e) => {
                     let message = active
                         .transport
                         .as_mut()
                         .map_or_else(|| e.to_string(), |transport| transport.diagnostic(&e));
-                    link = None;
+                    let message = match &active.peer {
+                        Some(peer) => format!("{peer}: {message}"),
+                        None => message,
+                    };
                     let _ = tx.send(Event::Error(message));
-                    publish(&status, &tx, &mut instance, &dir, Status::default());
+                    false
                 }
             }
+        });
+        if flipped {
+            *pending.lock().unwrap() = Pending::default();
+        }
+        let ready: Vec<&Link> = links.iter().filter(|link| link.peer.is_some()).collect();
+        let now = Status {
+            role: ready.first().map_or(Role::Unbound, |link| link.role),
+            peers: ready.iter().filter_map(|link| link.peer.clone()).collect(),
+        };
+        if now != shown {
+            shown = now.clone();
+            publish(&status, &tx, &mut instance, &dir, now);
         }
         thread::sleep(Duration::from_millis(10));
     }

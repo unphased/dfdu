@@ -447,7 +447,7 @@ fn local_navigation_latest_sequence_and_status() {
         })
         .unwrap();
     loop {
-        if let Event::NavStatus(value) = master
+        if let Event::NavStatus { status: value, .. } = master
             .events()
             .recv_timeout(Duration::from_secs(3))
             .unwrap()
@@ -597,13 +597,11 @@ fn wait_role(peer: &Peer, role: Role) {
     }
 }
 
-/// The next nav event `peer` receives, skipping status changes.
+/// The next nav event `peer` receives, skipping status changes and errors from earlier links.
 fn next_nav(peer: &Peer) -> Nav {
     loop {
-        match peer.events().recv_timeout(Duration::from_secs(5)).unwrap() {
-            Event::Nav(nav) => return nav,
-            Event::Error(e) => panic!("{e}"),
-            _ => {}
+        if let Event::Nav(nav) = peer.events().recv_timeout(Duration::from_secs(5)).unwrap() {
+            return nav;
         }
     }
 }
@@ -618,15 +616,54 @@ fn one_master_drives_several_slaves() {
     wait_role(&nas, Role::Slave);
     master.bind(imac.id(), DEFAULT_REMOTE_BIN).unwrap();
     wait_role(&imac, Role::Slave);
-    wait_role(&master, Role::Master);
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while master.status().peers.len() < 2 {
+        assert!(Instant::now() < deadline, "{:?}", master.status());
+        thread::sleep(Duration::from_millis(5));
+    }
+    assert_eq!(master.status().role, Role::Master);
     // Swapping is one to one.
     assert!(master.swap().is_err());
     master.send_nav(nav(1)).unwrap();
     assert_eq!(next_nav(&nas).seq, 1);
     assert_eq!(next_nav(&imac).seq, 1);
+    // Each verdict comes back tagged with the slave that sent it.
+    for (slave, candidates) in [(&nas, 1), (&imac, 2)] {
+        slave
+            .send_nav_status(NavStatus {
+                seq: 1,
+                best: None,
+                candidates,
+                verdict: Verdict::NameOnly,
+            })
+            .unwrap();
+    }
+    let mut from = Vec::new();
+    while from.len() < 2 {
+        if let Event::NavStatus { from: who, status } = master
+            .events()
+            .recv_timeout(Duration::from_secs(5))
+            .unwrap()
+        {
+            from.push((who, status.candidates));
+        }
+    }
+    from.sort_by_key(|(_, n)| *n);
+    assert!(from[0].0.ends_with(&format!("/{}", nas.id())), "{from:?}");
+    assert!(from[1].0.ends_with(&format!("/{}", imac.id())), "{from:?}");
+    // Unbinding one by id keeps the other.
+    master.unbind_peer(imac.id());
+    wait_role(&imac, Role::Unbound);
+    assert_eq!(master.status().peers.len(), 1);
+    master.bind(imac.id(), DEFAULT_REMOTE_BIN).unwrap();
+    wait_role(&imac, Role::Slave);
     // One slave leaving keeps the other.
     drop(nas);
-    thread::sleep(Duration::from_millis(100));
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while master.status().peers.len() != 1 {
+        assert!(Instant::now() < deadline, "{:?}", master.status());
+        thread::sleep(Duration::from_millis(5));
+    }
     assert_eq!(master.status().role, Role::Master);
     master.send_nav(nav(2)).unwrap();
     assert_eq!(next_nav(&imac).seq, 2);
