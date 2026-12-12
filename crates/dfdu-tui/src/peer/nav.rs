@@ -89,6 +89,54 @@ mod tests {
         assert_eq!(panel_height(&app, 24), 0);
     }
     #[test]
+    fn the_dock_says_loudly_when_the_best_candidate_is_not_exact() {
+        let mut app = crate::app::App::new(
+            crate::theme::Theme::builtin(
+                crate::theme::BuiltinTheme::Dark,
+                crate::theme::ColorLevel::TrueColor,
+                None,
+            ),
+            std::time::Instant::now(),
+        );
+        let render = |app: &crate::app::App| {
+            let mut terminal =
+                ratatui::Terminal::new(ratatui::backend::TestBackend::new(100, 6)).unwrap();
+            terminal.draw(|f| draw(f, app, f.area())).unwrap();
+            let buffer = terminal.backend().buffer().clone();
+            buffer
+                .content
+                .iter()
+                .map(|c| c.symbol())
+                .collect::<String>()
+        };
+        let path = "/backup/photo.arw";
+        app.nav.size = Some(21);
+        app.nav.expected = Some("same".into());
+        // A different size: only the name matches.
+        app.nav.candidates.push(Candidate {
+            path: path.into(),
+            size: 20,
+            mtime: 1,
+        });
+        assert!(render(&app).contains("NOT AN EXACT MATCH"));
+        assert!(app.nav.near_miss(path));
+        // The same size, but the sampled hash differs.
+        app.nav.candidates[0].size = 21;
+        app.nav.hashes.insert(path.into(), Some("other".into()));
+        assert!(render(&app).contains("NOT AN EXACT MATCH"));
+        assert!(app.nav.near_miss(path));
+        // Still hashing: neither verdict yet.
+        app.nav.hashes.clear();
+        assert!(!render(&app).contains("NOT AN EXACT MATCH"));
+        assert!(!app.nav.near_miss(path));
+        app.nav.hashes.insert(path.into(), Some("same".into()));
+        let text = render(&app);
+        assert!(text.contains("exact match"), "{text}");
+        assert!(!text.contains("NOT AN EXACT MATCH"));
+        assert!(!app.nav.near_miss(path));
+        assert!(!app.nav.near_miss("/somewhere/else"));
+    }
+    #[test]
     fn a_master_with_several_slaves_lists_where_each_found_it() {
         let master = std::sync::Arc::new(dfdu_peer::Peer::start(Vec::new()).unwrap());
         let nas = dfdu_peer::Peer::start(Vec::new()).unwrap();
@@ -446,6 +494,12 @@ impl State {
             self.hashes.insert(path, hash);
         }
     }
+    /// Whether `path` is a candidate that is known not to be the master's file: a different
+    /// size, or the same size with a different sampled hash.
+    pub fn near_miss(&self, _path: &str) -> bool {
+        false
+    }
+
     pub fn verdict(&self, c: &Candidate) -> Verdict {
         if self.size != Some(c.size) {
             return Verdict::NameOnly;

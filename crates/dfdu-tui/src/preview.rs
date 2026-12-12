@@ -153,8 +153,36 @@ impl PreviewState {
     }
 }
 
+/// Draws a thick box one cell outside `image`, kept on `buf`: the slave's sign that the image
+/// shown is a near miss, not the master's file.
+pub fn frame(_buf: &mut ratatui::buffer::Buffer, _image: Rect, _style: ratatui::style::Style) {}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_frame_surrounds_the_image_and_stays_on_screen() {
+        use ratatui::buffer::Buffer;
+        use ratatui::layout::Rect;
+        use ratatui::style::Style;
+        let mut buf = Buffer::empty(Rect::new(0, 0, 20, 10));
+        super::frame(&mut buf, Rect::new(5, 3, 4, 2), Style::default());
+        let at = |buf: &Buffer, x, y| buf[(x, y)].symbol().to_string();
+        assert_eq!(at(&buf, 4, 2), "┏");
+        assert_eq!(at(&buf, 9, 2), "┓");
+        assert_eq!(at(&buf, 4, 5), "┗");
+        assert_eq!(at(&buf, 9, 5), "┛");
+        assert_eq!(at(&buf, 6, 2), "━");
+        assert_eq!(at(&buf, 4, 3), "┃");
+        assert_eq!(at(&buf, 6, 3), " ", "the image's own cells are left alone");
+        // An image in the corner: no panic, the box stays on the buffer.
+        let mut buf = Buffer::empty(Rect::new(0, 0, 20, 10));
+        super::frame(&mut buf, Rect::new(0, 0, 3, 2), Style::default());
+        assert_eq!(at(&buf, 3, 2), "┛");
+        let mut buf = Buffer::empty(Rect::new(0, 0, 20, 10));
+        super::frame(&mut buf, Rect::new(17, 8, 3, 2), Style::default());
+        assert_eq!(at(&buf, 16, 7), "┏");
+    }
+
     use std::path::Path;
 
     use ratatui::layout::Rect;
