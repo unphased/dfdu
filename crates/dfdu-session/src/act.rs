@@ -54,6 +54,7 @@ pub fn run(s: &mut SessionState, a: Action, now: Instant) -> Ran {
     match a {
         Action::Quit
         | Action::Columns
+        | Action::ItemsColumn
         | Action::Help
         | Action::Palette
         | Action::Debug

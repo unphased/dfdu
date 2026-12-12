@@ -124,6 +124,7 @@ mod tests {
             (c('u'), Action::ToggleReferenced),
             (c('e'), Action::ToggleHidden),
             (c('c'), Action::Columns),
+            (c('#'), Action::ItemsColumn),
             (c('r'), Action::Rescan),
             (c('m'), Action::EnterMount),
             (c('x'), Action::SkipStalled),

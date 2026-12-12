@@ -59,6 +59,7 @@ fn front_end(app: &mut App, a: Action) -> Vec<Effect> {
             app.columns = app.columns.next();
             app.session.status = Some(app.columns.describe().into());
         }
+        Action::ItemsColumn => {}
         Action::NextMatch | Action::PrevMatch if views::current(app) == View::Files => {
             app.jump_match(a == Action::PrevMatch);
         }

@@ -33,6 +33,7 @@ pub enum Action {
     ToggleReferenced,
     ToggleHidden,
     Columns,
+    ItemsColumn,
     ToggleTree,
     ExpandChain,
     CycleFold,
@@ -310,6 +311,12 @@ pub const ACTIONS: &[ActionInfo] = &[
         Action::Columns,
         "c",
         "list columns: items, then items and modified, then neither",
+        Group::Display,
+    ),
+    row(
+        Action::ItemsColumn,
+        "",
+        "items column: show or hide",
         Group::Display,
     ),
     row(

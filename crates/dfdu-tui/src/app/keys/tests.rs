@@ -6,7 +6,7 @@ use ratatui::crossterm::event::{KeyEvent, KeyModifiers};
 use super::*;
 use crate::app::App;
 
-const ALL: [Action; 69] = [
+const ALL: [Action; 70] = [
     Action::Quit,
     Action::Up,
     Action::Down,
@@ -36,6 +36,7 @@ const ALL: [Action; 69] = [
     Action::ToggleReferenced,
     Action::ToggleHidden,
     Action::Columns,
+    Action::ItemsColumn,
     Action::ToggleTree,
     Action::ExpandChain,
     Action::CycleFold,
