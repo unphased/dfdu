@@ -135,6 +135,8 @@ impl TimeKind {
 pub struct Columns {
     pub items: bool,
     pub time: Option<TimeKind>,
+    /// The sort `c` was last pressed under: while it lasts, `time` wins over a sorted time.
+    pub chosen_under: Option<dfdu_session::order::SortKey>,
 }
 
 impl Default for Columns {
@@ -142,6 +144,7 @@ impl Default for Columns {
         Columns {
             items: true,
             time: None,
+            chosen_under: None,
         }
     }
 }

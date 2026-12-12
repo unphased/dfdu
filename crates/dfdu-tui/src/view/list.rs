@@ -199,15 +199,23 @@ fn present(app: &App, visible: &[usize], changes: &[Option<RowNote>]) -> ColSet 
 }
 
 /// The timestamp the time column shows: the one sorted by, else the one `c` asked for.
-fn time_kind(app: &App) -> TimeKind {
+/// The time the column shows: a sorted time, unless `c` was pressed since the sort changed.
+pub(crate) fn time_kind(app: &App) -> TimeKind {
+    let sorted = sorted_time(app);
+    match sorted {
+        Some(kind) if app.columns.chosen_under != Some(app.session.sort.key) => kind,
+        _ => app.columns.time.or(sorted).unwrap_or(TimeKind::Modified),
+    }
+}
+
+/// The time the list is sorted by, if any.
+pub(crate) fn sorted_time(app: &App) -> Option<TimeKind> {
     match app.session.sort.key {
-        SortKey::Mtime => TimeKind::Modified,
-        SortKey::Btime => TimeKind::Created,
-        SortKey::Ctime => TimeKind::Changed,
-        SortKey::Atime => TimeKind::Accessed,
-        SortKey::Size | SortKey::Name | SortKey::Items => {
-            app.columns.time.unwrap_or(TimeKind::Modified)
-        }
+        SortKey::Mtime => Some(TimeKind::Modified),
+        SortKey::Btime => Some(TimeKind::Created),
+        SortKey::Ctime => Some(TimeKind::Changed),
+        SortKey::Atime => Some(TimeKind::Accessed),
+        SortKey::Size | SortKey::Name | SortKey::Items => None,
     }
 }
 

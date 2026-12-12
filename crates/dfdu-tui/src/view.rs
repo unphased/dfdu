@@ -10,7 +10,7 @@ pub(crate) mod empty;
 pub(crate) mod filter;
 mod footer;
 mod header;
-mod list;
+pub(crate) mod list;
 mod marks;
 pub(crate) mod roots;
 mod selection;

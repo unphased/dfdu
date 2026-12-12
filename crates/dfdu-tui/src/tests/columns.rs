@@ -390,10 +390,11 @@ fn the_sort_column_overrides_c_without_changing_its_preference() {
             "{out}"
         );
     }
+    // Sorted by mtime, c steps on from the modified time shown.
     sort_to(&mut app, SortKey::Mtime, t0);
     app.key(press(KeyCode::Char('c')), t0);
     let out = render(&mut app, t0, 120, 12);
-    assert!(out.contains("2026-10-18 12:00:01"), "{out}");
+    assert!(out.lines().nth(2).unwrap().contains("created (UTC)"), "{out}");
 }
 
 #[test]
