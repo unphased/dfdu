@@ -141,6 +141,45 @@ mod tests {
         assert!(!app.nav.near_miss(path));
         assert!(!app.nav.near_miss("/somewhere/else"));
     }
+    /// Same size and sampled content under another name: probably the same file, renamed.
+    /// Yellow, but not a near miss, so its preview still shows.
+    #[test]
+    fn a_renamed_copy_is_flagged_but_still_previewed() {
+        let mut app = crate::app::App::new(
+            crate::theme::Theme::builtin(
+                crate::theme::BuiltinTheme::Dark,
+                crate::theme::ColorLevel::TrueColor,
+                None,
+            ),
+            std::time::Instant::now(),
+        );
+        let path = "/backup/IMG_0001 edited.arw";
+        app.nav.name = Some("IMG_0001.arw".into());
+        app.nav.size = Some(21);
+        app.nav.expected = Some("same".into());
+        app.nav.candidates.push(Candidate {
+            path: path.into(),
+            size: 21,
+            mtime: 1,
+        });
+        app.nav.hashes.insert(path.into(), Some("same".into()));
+        let mut terminal =
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(100, 6)).unwrap();
+        terminal.draw(|f| draw(f, &app, f.area())).unwrap();
+        let buffer = terminal.backend().buffer().clone();
+        let text: String = buffer.content.iter().map(|c| c.symbol()).collect();
+        assert!(text.contains("SAME CONTENT, DIFFERENT NAME"), "{text}");
+        assert!(!text.contains("exact match"), "{text}");
+        assert_eq!(buffer[(0, 0)].fg, ratatui::style::Color::LightYellow);
+        assert!(!app.nav.near_miss(path), "its preview still shows");
+        // The same name is the plain exact match.
+        app.nav.name = Some("IMG_0001 edited.arw".into());
+        terminal.draw(|f| draw(f, &app, f.area())).unwrap();
+        let text: String = (terminal.backend().buffer().content.iter())
+            .map(|c| c.symbol())
+            .collect();
+        assert!(text.contains("exact match") && !text.contains("DIFFERENT NAME"), "{text}");
+    }
     #[test]
     fn both_sides_see_how_far_behind_a_slave_is() {
         // The master, from each slave's status.
@@ -480,6 +519,8 @@ pub(crate) struct State {
     pub candidates: Vec<Candidate>,
     pub hashes: std::collections::HashMap<String, Option<String>>,
     pub expected: Option<String>,
+    /// The master's file name, for telling a renamed copy from the file itself.
+    pub name: Option<String>,
     pub size: Option<u64>,
     pub focus: bool,
     pub cursor: usize,
