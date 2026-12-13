@@ -24,7 +24,6 @@ edition = "2024"
 rust-version = "1.95"
 license = "MIT"
 repository = "https://github.com/jordond/dfdu"
-homepage = "https://github.com/jordond/dfdu"
 publish = false
 
 [workspace.dependencies]
