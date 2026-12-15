@@ -58,10 +58,10 @@ sequenceDiagram
   copies to `~/.local/bin/dfdu`, and `make clean-debug` drops `target/debug`.
 
 **Keys:** `B` opens the peers panel (on a slave: unbinds) · in the panel, Enter binds or
-unbinds the selected peer and `u` unbinds all · `W` swap roles (master with one slave) · `C`
+unbinds the selected peer and `u` unbinds all · `W` swap roles (master with one slave) · `g`
 focus the candidate list on the slave, Enter jumps, Esc returns · `P` image previews on/off.
 `/` filters fuzzily; `n` / `N` jump between visible case-insensitive substring hits, wrapping.
-`s` / `S` step through the sorts, `R` reverses; `c` cycles the time column (modified, created, changed, accessed), `#` the item count.
+`s` / `S` step through the sorts, `R` reverses; `c` / `C` cycle the time column (modified, created, changed, accessed) forwards / backwards, `#` the item count.
 
 **Install** on each machine: `make` from this fork's checkout. Put `~/.local/bin`
 before any upstream `dfdu` on your PATH. The remote side is always called as

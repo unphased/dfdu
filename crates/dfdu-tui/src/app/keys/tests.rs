@@ -6,7 +6,7 @@ use ratatui::crossterm::event::{KeyEvent, KeyModifiers};
 use super::*;
 use crate::app::App;
 
-const ALL: [Action; 71] = [
+const ALL: [Action; 72] = [
     Action::Quit,
     Action::Up,
     Action::Down,

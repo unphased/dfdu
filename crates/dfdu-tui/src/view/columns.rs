@@ -172,6 +172,19 @@ impl Columns {
         Columns { time, ..self }
     }
 
+    /// After `C`: [`Self::next_time`] backwards.
+    #[must_use]
+    pub fn prev_time(self) -> Self {
+        let time = match self.time {
+            None => Some(TimeKind::Accessed),
+            Some(TimeKind::Accessed) => Some(TimeKind::Changed),
+            Some(TimeKind::Changed) => Some(TimeKind::Created),
+            Some(TimeKind::Created) => Some(TimeKind::Modified),
+            Some(TimeKind::Modified) => None,
+        };
+        Columns { time, ..self }
+    }
+
     /// The status line after `#`.
     pub fn describe_items(self) -> &'static str {
         if self.items {

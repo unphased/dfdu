@@ -56,7 +56,7 @@ pub fn run(app: &mut App, a: Action) -> Vec<Effect> {
 fn front_end(app: &mut App, a: Action) -> Vec<Effect> {
     match a {
         Action::Quit => app.quit = true,
-        Action::Columns => {
+        Action::Columns | Action::ColumnsPrev => {
             // Step on from the time shown: under a time sort that may be the sorted one.
             let key = app.session.sort.key;
             if app.columns.chosen_under != Some(key)
@@ -64,7 +64,11 @@ fn front_end(app: &mut App, a: Action) -> Vec<Effect> {
             {
                 app.columns.time = Some(crate::view::list::time_kind(app));
             }
-            app.columns = app.columns.next_time();
+            app.columns = if a == Action::Columns {
+                app.columns.next_time()
+            } else {
+                app.columns.prev_time()
+            };
             app.columns.chosen_under = Some(key);
             app.session.stamps.want = app.columns.time.is_some_and(TimeKind::looked_up);
             dfdu_session::stamps::fill(&mut app.session);

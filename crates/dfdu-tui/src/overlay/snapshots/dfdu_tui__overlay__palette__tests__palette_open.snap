@@ -3,7 +3,7 @@ source: crates/dfdu-tui/src/overlay/palette.rs
 expression: frame
 ---
  dfdu │ 1 Files │ 2 Map │ 3 Cleanup │ 4 Duplicates │ 5 Largest                     ⠋ scanning 00:00
- /r         ┌ Commands 75/75 ──────────────────────────────────────────────────────────┐ze ↓ · disk
+ /r         ┌ Commands 76/76 ──────────────────────────────────────────────────────────┐ze ↓ · disk
         size│ : ▌                                                                      │
      3.0 GiB│ move up                                                    navigate  ↑ k │
    625.0 MiB│ move down                                                  navigate  ↓ j │
@@ -45,6 +45,7 @@ expression: frame
             │ toggle disk usage like du (shared data once per file)         display  u │
             │ hide or show hidden files                                     display  e │
             │ time column: none, modified, created, changed, accessed       display  c │
+            │ time column, backwards                                        display  C │
             │ items column: show or hide                                    display  # │
             │ image preview: on or off                                      display  P │
             │ tree mode: expand directories in place                        display  T │
@@ -75,6 +76,5 @@ expression: frame
             │ debug overlay                                                panels  F12 │
             │ close the overlay, clear the filter, or go back to Files     global  Esc │
             │ quit                                                    global  q Ctrl-C │
-            │ Theme: dark                                                      setting │
             └──────────────────────────────────────────────────────────────────────────┘
  ↑↓ move  Enter run  Esc close

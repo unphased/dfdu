@@ -33,6 +33,7 @@ pub enum Action {
     ToggleReferenced,
     ToggleHidden,
     Columns,
+    ColumnsPrev,
     ItemsColumn,
     TogglePreview,
     ToggleTree,
@@ -312,6 +313,12 @@ pub const ACTIONS: &[ActionInfo] = &[
         Action::Columns,
         "c",
         "time column: none, modified, created, changed, accessed",
+        Group::Display,
+    ),
+    row(
+        Action::ColumnsPrev,
+        "C",
+        "time column, backwards",
         Group::Display,
     ),
     row(

@@ -264,7 +264,7 @@ where
                 Ok(Event::Key(k)) => {
                     assert!(!inject_panic, "injected UI panic");
                     #[cfg(unix)]
-                    if session.front().nav.focus || (k.code == ratatui::crossterm::event::KeyCode::Char('C') && !session.front().nav.candidates.is_empty()
+                    if session.front().nav.focus || (k.code == ratatui::crossterm::event::KeyCode::Char('g') && !session.front().nav.candidates.is_empty()
                         && matches!(session.front().overlay, crate::app::Overlay::None)
                         && session.front().peer_prompt.is_none() && session.front().peer_panel.is_none()) {
                         if k.kind == ratatui::crossterm::event::KeyEventKind::Release { continue; }
@@ -272,7 +272,7 @@ where
                         let s = &mut session.front_mut().nav;
                         match k.code {
                             KeyCode::Esc => s.focus = false,
-                            KeyCode::Char('C') => s.focus = true,
+                            KeyCode::Char('g') => s.focus = true,
                             KeyCode::Char('j') | KeyCode::Down => s.cursor = (s.cursor + 1).min(s.candidates.len().saturating_sub(1)),
                             KeyCode::Char('k') | KeyCode::Up => s.cursor = s.cursor.saturating_sub(1),
                             KeyCode::Enter => {
