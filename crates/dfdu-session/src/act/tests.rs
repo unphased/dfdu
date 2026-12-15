@@ -40,7 +40,10 @@ fn next_sort_cycles_every_key_and_previous_goes_back() {
         seen.push(s.sort.key);
     }
     use SortKey::{Atime, Btime, Ctime, Delta, Items, Mtime, Name, Size};
-    assert_eq!(seen, [Size, Delta, Name, Items, Mtime, Btime, Ctime, Atime, Size]);
+    assert_eq!(
+        seen,
+        [Size, Delta, Name, Items, Mtime, Btime, Ctime, Atime, Size]
+    );
     let _ = run(&mut s, Action::SortPrev, Instant::now());
     assert_eq!(s.sort, SortSpec::for_key(Atime));
 }

@@ -496,7 +496,10 @@ fn prev_time_steps_the_time_column_backwards() {
         assert_eq!(back.time, c.time);
         c = c.next_time();
     }
-    assert_eq!(start.prev_time().time, Some(crate::view::columns::TimeKind::Accessed));
+    assert_eq!(
+        start.prev_time().time,
+        Some(crate::view::columns::TimeKind::Accessed)
+    );
 }
 
 /// `C` steps the time column backwards: from none straight to accessed.
@@ -507,4 +510,24 @@ fn shift_c_cycles_the_time_column_backwards() {
     app.key(press(KeyCode::Char('C')), t0);
     let out = render(&mut app, t0, 160, 12);
     assert!(out.contains("accessed"), "{out}");
+}
+
+/// `s` after size sorts by the change since the last scan, biggest growth first, and names it.
+#[test]
+fn s_sorts_by_the_change_column() {
+    let t0 = Instant::now();
+    let mut app = dev(t0);
+    app.key(press(KeyCode::Char('s')), t0);
+    app.reorder(t0);
+    let out = render(&mut app, t0, 160, 12);
+    assert!(out.contains("Δ ↓"), "{out}");
+    let deltas: Vec<i64> = app
+        .session
+        .list
+        .rows
+        .iter()
+        .map(|&i| app.session.snap.entries[i].delta)
+        .collect();
+    assert!(deltas.windows(2).all(|w| w[0] >= w[1]), "{deltas:?}");
+    assert!(deltas[0] > 0, "{deltas:?}");
 }

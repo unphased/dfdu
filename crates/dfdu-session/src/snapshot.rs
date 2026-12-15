@@ -201,6 +201,9 @@ pub struct EntryData {
     pub items: u64,
     pub mtime: i64,
     pub times: Times,
+    /// The signed change in size since the last recorded scan, filled in only under the
+    /// change sort ([`crate::growth::fill`]).
+    pub delta: i64,
     pub dev_ino: (u64, u64),
     pub mark: Mark,
     /// What went wrong reading it ([`dfdu_engine::problem`]).
@@ -494,6 +497,7 @@ fn entry_of(
         } else {
             t.referenced.saturating_sub(t.alloc)
         },
+        delta: 0,
         compressed: tree.flags(c).has(dfdu_tree::NodeFlags::COMPRESSED),
         pseudo: false,
         ghost: false,
@@ -522,6 +526,7 @@ fn shared_row(tree: &Tree, dir: Ix, home: u64) -> EntryData {
         tag: None,
         shared_out: 0,
         cloned: 0,
+        delta: 0,
         compressed: false,
         pseudo: true,
         ghost: false,
@@ -586,6 +591,7 @@ pub fn test_entry(i: u32, name: &str, size: u64) -> EntryData {
         tag: None,
         shared_out: 0,
         cloned: 0,
+        delta: 0,
         compressed: false,
         pseudo: false,
         ghost: false,

@@ -194,7 +194,7 @@ pub const ACTIONS: &[ActionInfo] = &[
     row(
         Action::SortNext,
         "s",
-        "next sort: size, name, items, mtime, btime, ctime, atime",
+        "next sort: size, Δ, name, items, mtime, btime, ctime, atime",
         Group::Sort,
     ),
     row(Action::SortPrev, "S", "previous sort", Group::Sort),

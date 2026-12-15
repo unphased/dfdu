@@ -33,7 +33,7 @@ Keys follow ncdu. Press `?` in the app for the full list.
 
 In Files, `/` filters names fuzzily. With a filter kept, `n` and `N` jump to the next and previous visible name containing the whole filter text as a case-insensitive substring, wrapping at the ends. This also works in tree mode. The status shows `exact 3/7`, or `no exact match for "foo"`. With no filter, both keys do nothing.
 
-`s` steps through the sorts: size, name, items, modified, created, changed, accessed, then back to size; `S` steps back. Each sort starts in its natural direction (largest, A to Z, most items, newest first), and `R` reverses whichever is active. The command palette (`:`) can also jump straight to one sort. `=` re-sorts now while a scan streams in, and in Duplicates compares the files again.
+`s` steps through the sorts: size, change since the last scan (Δ), name, items, modified, created, changed, accessed, then back to size; `S` steps back. Each sort starts in its natural direction (largest, most grown, A to Z, most items, newest first), and `R` reverses whichever is active. The command palette (`:`) can also jump straight to one sort. `=` re-sorts now while a scan streams in, and in Duplicates compares the files again.
 
 Sorting automatically shows the relevant values: the items sort keeps the item-count column visible, and sorting by a timestamp shows that timestamp in the time column through seconds, labelled UTC, whatever `c` chose. A folder's modified timestamp is its own filesystem timestamp, not the newest timestamp of its contents. Entries without a timestamp have a blank cell.
 

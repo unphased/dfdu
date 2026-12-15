@@ -170,13 +170,7 @@ mod tests {
         ] {
             assert_eq!(action_for(&press(code)), Some(want), "{code:?}");
         }
-        for code in [
-            c('Z'),
-            c('6'),
-            c('M'),
-            KeyCode::F(2),
-            KeyCode::Insert,
-        ] {
+        for code in [c('Z'), c('6'), c('M'), KeyCode::F(2), KeyCode::Insert] {
             assert_eq!(action_for(&press(code)), None, "{code:?}");
         }
     }

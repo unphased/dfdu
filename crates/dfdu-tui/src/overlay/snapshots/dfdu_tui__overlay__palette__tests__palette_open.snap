@@ -21,7 +21,7 @@ expression: frame
             │ previous exact filter match                                  navigate  N │
             │ bind / unbind peer (TARGET)                                    global  B │
             │ swap peer roles (master only)                                  global  W │
-            │ next sort: size, name, items, mtime, btime, ctime, atime         sort  s │
+            │ next sort: size, Δ, name, items, mtime, btime, ctime, atime      sort  s │
             │ previous sort                                                    sort  S │
             │ reverse the sort                                                 sort  R │
             │ sort by size (again: reverse)                                       sort │

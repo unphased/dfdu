@@ -234,7 +234,7 @@ fn integer_keys_match_the_plain_comparison() {
                         SortKey::Btime => return e.times.btime,
                         SortKey::Ctime => return e.times.ctime,
                         SortKey::Atime => return e.times.atime,
-                        SortKey::Name => return 0,
+                        SortKey::Name | SortKey::Delta => return 0,
                     };
                     if quantise {
                         bucket(v)
@@ -346,7 +346,12 @@ fn change_sort_orders_by_signed_change() {
     }
     for quantise in [false, true] {
         let mut o = Order::default();
-        o.sort(&es, |_, _| true, SortSpec::for_key(SortKey::Delta), quantise);
+        o.sort(
+            &es,
+            |_, _| true,
+            SortSpec::for_key(SortKey::Delta),
+            quantise,
+        );
         assert_eq!(o.rows(), [3, 2, 0, 1], "quantise {quantise}");
     }
 }

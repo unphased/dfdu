@@ -147,10 +147,10 @@ fn enter_keeps_filter_esc_clears() {
         line_text(&app).as_deref(),
         Some(" filter: \"dow\" (1 of 7)   / edit  Esc clear")
     );
-    // Keys go to the list again: `s` sorts by name instead of being typed.
+    // Keys go to the list again: `s` steps the sort (to the change since the last scan) instead of being typed.
     app.key(press(KeyCode::Char('s')), t0);
     app.reorder(t0);
-    assert_eq!(app.session.sort.key, crate::state::order::SortKey::Name);
+    assert_eq!(app.session.sort.key, crate::state::order::SortKey::Delta);
     assert_eq!(row_names(&app), ["Downloads"]);
 
     // `/` edits the query in force; Esc clears it and closes the input.

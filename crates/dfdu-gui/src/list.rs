@@ -339,7 +339,7 @@ fn header_text(
     );
     if r.clicked() {
         out.push(Intent::Act(match key {
-            SortKey::Size => Action::SortSize,
+            SortKey::Size | SortKey::Delta => Action::SortSize,
             SortKey::Name => Action::SortName,
             SortKey::Items => Action::SortItems,
             SortKey::Mtime | SortKey::Btime | SortKey::Ctime | SortKey::Atime => Action::SortMtime,

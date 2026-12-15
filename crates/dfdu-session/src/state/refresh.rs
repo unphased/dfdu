@@ -231,6 +231,7 @@ impl SessionState {
             return Reordered::default();
         };
         crate::stamps::fill(self);
+        crate::growth::fill(self);
         self.filter.prepare(&self.snap, replaced);
         let entries = &self.snap.entries;
         let (hide, filter) = (self.hide_hidden, &self.filter);

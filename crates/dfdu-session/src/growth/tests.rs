@@ -9,7 +9,11 @@ use crate::snapshot::test_entry;
 use crate::state::tests::browser;
 
 fn sizes(disk: u64) -> Sizes {
-    Sizes { disk, apparent: disk, entries: 1 }
+    Sizes {
+        disk,
+        apparent: disk,
+        entries: 1,
+    }
 }
 
 /// Under the change sort each row gets its change since the last scan: a row the last scan

@@ -91,7 +91,9 @@ fn check_preorder(es: &[EntryData], rows: &[usize], spec: SortSpec) -> Result<()
                 let ok = match spec.key {
                     SortKey::Size => a.size >= b.size,
                     SortKey::Items => a.items >= b.items,
+                    // Changes are not filled in here: all 0, so names decide.
                     SortKey::Name
+                    | SortKey::Delta
                     | SortKey::Mtime
                     | SortKey::Btime
                     | SortKey::Ctime

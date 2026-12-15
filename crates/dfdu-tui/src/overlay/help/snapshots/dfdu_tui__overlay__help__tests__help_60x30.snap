@@ -23,7 +23,7 @@ expression: frame
   ┃ N                previous exact filter match         ┃
   ┃                                                      ┃
   ┃ Sort                                                 ┃
-  ┃ s  next sort: size, name, items, mtime, btime,       ┃
+  ┃ s  next sort: size, Δ, name, items, mtime, btime,    ┃
   ┃    ctime, atime                                      ┃
   ┃ S  previous sort                                     ┃
   ┃ R  reverse the sort                                  ┃

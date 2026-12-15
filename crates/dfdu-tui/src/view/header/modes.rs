@@ -50,6 +50,7 @@ fn tree_flag(app: &App) -> Option<Flag> {
 fn sort_flag(app: &App) -> Flag {
     let key = match app.session.sort.key {
         SortKey::Size => "size",
+        SortKey::Delta => "Δ",
         SortKey::Name => "name",
         SortKey::Items => "items",
         SortKey::Mtime => "mtime",

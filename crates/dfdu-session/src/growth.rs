@@ -105,5 +105,30 @@ pub fn column_title(growth: Option<&Growth>) -> String {
     }
 }
 
+/// Under the change sort, gives each row its signed change since the last recorded scan, in
+/// the size shown: a row that scan did not have counts as grown by all of its size. Nothing
+/// without a history, or in referenced mode, which the history does not record.
+pub fn fill(s: &mut crate::state::SessionState) {
+    if s.sort.key != crate::order::SortKey::Delta {
+        return;
+    }
+    let Some(g) = s.growth.clone() else { return };
+    for i in 0..s.snap.entries.len() {
+        let e = &s.snap.entries[i];
+        if e.pseudo {
+            continue;
+        }
+        let then = g.get(&crate::tree::path_of(&s.snap, i).to_local());
+        let then = match s.size_mode {
+            SizeMode::Disk => then.map_or(0, |t| t.disk),
+            SizeMode::Apparent => then.map_or(0, |t| t.apparent),
+            SizeMode::Referenced => e.size,
+        };
+        let delta = i128::from(e.size) - i128::from(then);
+        s.snap.entries[i].delta =
+            i64::try_from(delta).unwrap_or(if delta < 0 { i64::MIN } else { i64::MAX });
+    }
+}
+
 #[cfg(test)]
 mod tests;

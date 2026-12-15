@@ -8,7 +8,7 @@ L0 0-5 bold | 6-6 dim | 7-15 bold reversed | 16-62 dim
 L1 1-8 bold | 92-94 dim
         size│ : sort▌                                                                  │
 L2 0-11 dim | 13-14 bold | 20-20 bold | 88-99 dim
- ⠋ 112.0 GiB│ next sort: size, name, items, mtime, btime, ctime, atime         sort  s │
+ ⠋ 112.0 GiB│ next sort: size, Δ, name, items, mtime, btime, ctime, atime      sort  s │
 L3 0-11 reversed | 13-18 reversed | 19-22 underlined reversed | 23-78 reversed | 79-82 dim reversed | 83-84 reversed | 85-85 bold reversed | 86-86 reversed | 88-99 reversed
  ⠙  78.0 GiB│ previous sort                                                    sort  S │
 L4 0-11 dim | 23-26 underlined | 79-82 dim | 85-85 bold

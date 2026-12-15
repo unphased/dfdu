@@ -182,6 +182,7 @@ mod tests {
     fn s_sorts_by_name_while_n_jumps() {
         let (mut app, t0) = filtered_browser("py");
         hit(&mut app, t0, 's');
+        hit(&mut app, t0, 's'); // size, then the change since the last scan, then name
         assert_eq!(app.session.sort.key, crate::state::order::SortKey::Name);
         hit(&mut app, t0, 'n');
         assert_eq!(app.session.sort.key, crate::state::order::SortKey::Name);

@@ -187,6 +187,7 @@ fn present(app: &App, visible: &[usize], changes: &[Option<RowNote>]) -> ColSet 
         time: app.columns.time.is_some(),
         sorted: match app.session.sort.key {
             SortKey::Items => Some(Col::Items),
+            SortKey::Delta => Some(Col::Delta),
             SortKey::Mtime | SortKey::Btime | SortKey::Ctime | SortKey::Atime => Some(Col::Time),
             SortKey::Size | SortKey::Name => None,
         },
@@ -215,7 +216,7 @@ pub(crate) fn sorted_time(app: &App) -> Option<TimeKind> {
         SortKey::Btime => Some(TimeKind::Created),
         SortKey::Ctime => Some(TimeKind::Changed),
         SortKey::Atime => Some(TimeKind::Accessed),
-        SortKey::Size | SortKey::Name | SortKey::Items => None,
+        SortKey::Size | SortKey::Delta | SortKey::Name | SortKey::Items => None,
     }
 }
 

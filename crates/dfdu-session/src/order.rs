@@ -23,6 +23,8 @@ use crate::snapshot::EntryData;
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
 pub enum SortKey {
     Size,
+    /// The change since the last recorded scan ([`crate::growth::fill`]).
+    Delta,
     Name,
     Items,
     Mtime,
@@ -42,8 +44,9 @@ pub struct SortSpec {
 
 impl SortKey {
     /// The keys in the order the next-sort key steps through them.
-    pub const CYCLE: [SortKey; 7] = [
+    pub const CYCLE: [SortKey; 8] = [
         SortKey::Size,
+        SortKey::Delta,
         SortKey::Name,
         SortKey::Items,
         SortKey::Mtime,
@@ -398,6 +401,10 @@ fn ranked(
             SortKey::Ctime => return e.times.ctime,
             SortKey::Atime => return e.times.atime,
             SortKey::Name => return 0,
+            SortKey::Delta if quantise => {
+                return e.delta.signum() * (bucket(e.delta.unsigned_abs()) + 1);
+            }
+            SortKey::Delta => return e.delta,
         };
         if quantise {
             bucket(v)
