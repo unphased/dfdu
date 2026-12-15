@@ -330,3 +330,23 @@ fn sort_top_matches_the_automatic_sort() {
         }
     }
 }
+
+/// The change sort puts the biggest growth first and the biggest shrink last, exactly and
+/// automatically alike.
+#[test]
+fn change_sort_orders_by_signed_change() {
+    let mut es = vec![
+        test_entry(0, "flat", 1),
+        test_entry(1, "shrank", 1),
+        test_entry(2, "grew", 1),
+        test_entry(3, "grew-more", 1),
+    ];
+    for (e, d) in es.iter_mut().zip([0, -5 << 20, 3 << 20, 9 << 30]) {
+        e.delta = d;
+    }
+    for quantise in [false, true] {
+        let mut o = Order::default();
+        o.sort(&es, |_, _| true, SortSpec::for_key(SortKey::Delta), quantise);
+        assert_eq!(o.rows(), [3, 2, 0, 1], "quantise {quantise}");
+    }
+}

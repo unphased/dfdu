@@ -35,12 +35,12 @@ fn a_sort_key_again_reverses_it() {
 fn next_sort_cycles_every_key_and_previous_goes_back() {
     let mut s = lib_and_file();
     let mut seen = vec![s.sort.key];
-    for _ in 0..7 {
+    for _ in 0..8 {
         let _ = run(&mut s, Action::SortNext, Instant::now());
         seen.push(s.sort.key);
     }
-    use SortKey::{Atime, Btime, Ctime, Items, Mtime, Name, Size};
-    assert_eq!(seen, [Size, Name, Items, Mtime, Btime, Ctime, Atime, Size]);
+    use SortKey::{Atime, Btime, Ctime, Delta, Items, Mtime, Name, Size};
+    assert_eq!(seen, [Size, Delta, Name, Items, Mtime, Btime, Ctime, Atime, Size]);
     let _ = run(&mut s, Action::SortPrev, Instant::now());
     assert_eq!(s.sort, SortSpec::for_key(Atime));
 }

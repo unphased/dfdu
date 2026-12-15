@@ -104,3 +104,6 @@ pub fn column_title(growth: Option<&Growth>) -> String {
         None => "Δ".into(),
     }
 }
+
+#[cfg(test)]
+mod tests;
