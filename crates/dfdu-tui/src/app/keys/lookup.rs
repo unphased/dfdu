@@ -124,6 +124,7 @@ mod tests {
             (c('u'), Action::ToggleReferenced),
             (c('e'), Action::ToggleHidden),
             (c('c'), Action::Columns),
+            (c('C'), Action::ColumnsPrev),
             (c('#'), Action::ItemsColumn),
             (c('r'), Action::Rescan),
             (c('m'), Action::EnterMount),
@@ -172,7 +173,6 @@ mod tests {
         for code in [
             c('Z'),
             c('6'),
-            c('C'),
             c('M'),
             KeyCode::F(2),
             KeyCode::Insert,

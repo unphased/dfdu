@@ -36,6 +36,7 @@ const ALL: [Action; 71] = [
     Action::ToggleReferenced,
     Action::ToggleHidden,
     Action::Columns,
+    Action::ColumnsPrev,
     Action::ItemsColumn,
     Action::TogglePreview,
     Action::ToggleTree,

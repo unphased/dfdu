@@ -486,3 +486,25 @@ fn the_cursor_row_is_full_and_readable_in_every_theme() {
         }
     }
 }
+
+#[test]
+fn prev_time_steps_the_time_column_backwards() {
+    let start = crate::view::columns::Columns::default();
+    let mut c = start;
+    for _ in 0..5 {
+        let back = c.next_time().prev_time();
+        assert_eq!(back.time, c.time);
+        c = c.next_time();
+    }
+    assert_eq!(start.prev_time().time, Some(crate::view::columns::TimeKind::Accessed));
+}
+
+/// `C` steps the time column backwards: from none straight to accessed.
+#[test]
+fn shift_c_cycles_the_time_column_backwards() {
+    let t0 = Instant::now();
+    let mut app = dev(t0);
+    app.key(press(KeyCode::Char('C')), t0);
+    let out = render(&mut app, t0, 160, 12);
+    assert!(out.contains("accessed"), "{out}");
+}
